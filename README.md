@@ -101,18 +101,18 @@ flowchart LR
         INT[Interviewer Agent]
         ANS[Answerer Agent]
         UPD[Updater Agent]
-        LLM[Groq Client<br/>retry + fallback]
+        LLM[Gemini Client<br/>retry + fallback]
         MEM[Hindsight Wrapper]
     end
 
     HS[(Hindsight<br/>Memory Bank)]
-    GROQ[[Groq LLM API]]
+    GEMINI[[Google Gemini API]]
 
     UI1 & UI2 & UI3 -->|HTTP| API
     API --> INT & ANS & UPD
     INT & ANS & UPD --> LLM
     INT & ANS & UPD --> MEM
-    LLM --> GROQ
+    LLM --> GEMINI
     MEM --> HS
 ```
 
@@ -123,7 +123,7 @@ flowchart LR
 | Layer | Technology |
 |---|---|
 | Memory | **Hindsight** (Vectorize) |
-| LLM | **Groq** — `openai/gpt-oss-120b` (primary), `qwen/qwen3-32b` (fallback) |
+| LLM | **Google Gemini** — `gemini-2.5-flash` (primary), `gemini-2.5-flash-lite` (fallback) |
 | Agents | Python (LangChain / LangGraph — to be finalized) |
 | Backend | **FastAPI** |
 | Frontend | **Streamlit** |
@@ -152,7 +152,7 @@ RelayMind/
 │   │   │   ├── answerer.py
 │   │   │   └── updater.py
 │   │   └── llm/
-│   │       └── groq_client.py  # Groq calls with retries + model fallback
+│   │       └── gemini_client.py  # Gemini calls with retries + model fallback
 │   ├── data/
 │   │   ├── interviews/     # Synthetic interview transcripts (Suresh)
 │   │   └── test_questions.json
@@ -177,7 +177,7 @@ RelayMind/
 
 - Python **3.10+**
 - Git
-- A **Groq** API key — <https://console.groq.com>
+- A **Google Gemini** API key — <https://aistudio.google.com/apikey>
 - A **Hindsight** API key and URL — <https://hindsight.vectorize.io>
 
 ### 1. Clone the repository
@@ -203,9 +203,9 @@ Then open `.env` and fill in your keys:
 
 | Variable | Description |
 |---|---|
-| `GROQ_API_KEY` | Your Groq API key |
-| `GROQ_PRIMARY_MODEL` | Main model (default `openai/gpt-oss-120b`) |
-| `GROQ_FALLBACK_MODEL` | Fallback model (default `qwen/qwen3-32b`) |
+| `GEMINI_API_KEY` | Your Google Gemini API key |
+| `GEMINI_PRIMARY_MODEL` | Main model (default `gemini-2.5-flash`) |
+| `GEMINI_FALLBACK_MODEL` | Fallback model (default `gemini-2.5-flash-lite`) |
 | `HINDSIGHT_API_KEY` | Your Hindsight API key |
 | `HINDSIGHT_URL` | Hindsight API URL |
 | `HINDSIGHT_BANK_ID` | Memory bank name (default `accounts-team`) |
@@ -246,7 +246,7 @@ We are a team of three. Each person owns a separate area so we rarely touch the 
 
 | Member | Area | Folders |
 |---|---|---|
-| **Member A** — Memory & Backend | Hindsight wrapper, Groq client, config, API | `backend/app/memory/`, `backend/app/llm/`, `backend/app/main.py`, `backend/app/config.py` |
+| **Member A** — Memory & Backend | Hindsight wrapper, Gemini client, config, API | `backend/app/memory/`, `backend/app/llm/`, `backend/app/main.py`, `backend/app/config.py` |
 | **Member B** — Agents | Interviewer, Answerer, Updater | `backend/app/agents/` |
 | **Member C** — Frontend & Demo | Streamlit UI, synthetic data, demo | `frontend/`, `backend/data/` |
 
