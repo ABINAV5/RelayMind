@@ -7,6 +7,39 @@
 
 **Last updated:** 2026-12-16 · **Backend phase:** Phase 1 done ✅ (memory proven, `/health` live). Next: Phase 2 (synthetic data) and Phase 3 (`/ask`).
 
+> ✅ **You can build the whole frontend now.** Use mock mode for every function
+> except `health()`. The API contract in `api_client.py` is fixed; when each
+> endpoint goes live you only swap the mock for the real call.
+
+---
+
+## 📊 Project status
+
+| Phase | What | Status |
+|---|---|---|
+| 0 | Setup: folders, config, Gemini client, Hindsight wrapper | ✅ Done |
+| 1 | Memory proven in Hindsight, app database, `GET /health` | ✅ Done |
+| 2 | Synthetic data: 5 Suresh interviews + test questions | ⬜ Next |
+| 3 | Answerer: `POST /ask` (sources, "I don't know", memory ON/OFF) | ⬜ |
+| 4 | Interviewer: `/interview/*` (follow-ups, gaps, contradictions) | ⬜ |
+| 5 | Updater: `POST /facts` (conflicts) | ⬜ |
+| 6 | Knowledge map: `GET /knowledge/map` + frontend integration | ⬜ |
+| 7–8 | Testing, polish, deployment, docs | ⬜ |
+
+### UX facts from Phase 1 tests (design the UI for these)
+
+| Action | Measured time | UI needed |
+|---|---|---|
+| Saving a fact (interview answer, "Add knowledge") | **2.5–4 s** | Spinner "Saving to memory…", disable the input |
+| Searching memory | 0.5–1.5 s | Small spinner |
+| Full answer (`/ask`, search + Gemini) | expect **3–8 s** | Spinner "Searching Suresh's knowledge…" |
+| Side-by-side compare (2 calls) | expect up to ~10 s | Show each column as it arrives if possible |
+
+- Every memory-ON answer comes with at least one **source** (`person`, `session`, `date`).
+  Facts added by Anjali have `session: null`, so show "Added by Anjali" instead.
+- An unrelated question returns `known: false`. Show the "I don't know, logged as a knowledge gap" message.
+- Demo users in the database: **Suresh** (expert), **Anjali** (successor), **Admin**. Login comes later; keep the role selector in the sidebar for now.
+
 ---
 
 ## 👉 Build next (frontend)
