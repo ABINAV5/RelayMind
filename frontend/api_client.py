@@ -1,0 +1,62 @@
+"""
+RelayMind — Backend API client. THE ONLY FILE THAT TALKS TO THE BACKEND.
+
+WHAT TO BUILD
+-------------
+A small module of plain functions wrapping HTTP calls to the FastAPI backend
+(BACKEND_URL from the root .env). Pages import these functions; they never
+use `requests` directly.
+
+GENERAL RULES
+- Use requests with a timeout (e.g. 60s — LLM + memory calls can be slow).
+- On connection error / non-2xx: raise a custom `BackendError(message)` with a
+  human-readable message. Pages catch it and show st.error(...).
+- MOCK MODE: if env var FRONTEND_MOCK=1, return realistic fake data instead of
+  calling the backend, so the UI can be built before the backend is ready.
+  Use the demo story: Suresh, Anjali, vendor "Lakshmi Chemicals", wrong HSN
+  code, mentioned in session 4.
+
+API CONTRACT (backend will implement exactly these — JSON in/out)
+-----------------------------------------------------------------
+health() -> GET /health
+    returns {"status": "ok", "memory_bank": "accounts-team", "llm": "ok"}
+
+start_interview(expert: str) -> POST /interview/start   body {"expert": "Suresh"}
+    returns {"session_id": str, "session_number": int,
+             "question": str,                 # first question from the agent
+             "covered_topics": [str], "gap_topics": [str]}
+
+send_answer(session_id: str, answer: str) -> POST /interview/answer
+    body {"session_id": ..., "answer": ...}
+    returns {"next_question": str,
+             "stored_facts": [str],           # facts extracted & saved to memory
+             "contradictions": [ {"old": str, "new": str, "old_source": str} ],
+             "gap_topics": [str]}
+
+end_interview(session_id: str) -> POST /interview/end
+    returns {"session_number": int, "facts_stored": int, "summary": str}
+
+ask(question: str, use_memory: bool, asked_by: str = "Anjali") -> POST /ask
+    body {"question": ..., "use_memory": true/false, "asked_by": ...}
+    returns {"answer": str,
+             "use_memory": bool,
+             "known": bool,                   # false => "I don't know", logged as a gap
+             "confidence": "high" | "medium" | "low",
+             "sources": [ {"person": "Suresh", "session": 4,
+                           "date": "2026-11-20", "excerpt": str} ]}
+
+add_fact(text: str, added_by: str = "Anjali") -> POST /facts
+    body {"text": ..., "added_by": ...}
+    returns {"stored": bool,
+             "conflicts": [ {"old": str, "old_source": str, "resolution": str} ]}
+
+get_knowledge_map() -> GET /knowledge/map
+    returns {"total_facts": int, "sessions": int,
+             "topics": [ {"topic": str, "fact_count": int, "entities": [str]} ],
+             "entities": [ {"name": str, "type": "vendor|system|person|process",
+                            "fact_count": int} ],
+             "gaps": [ {"question": str, "asked_by": str, "date": str} ]}
+
+If the contract needs changing, agree it with the backend team first and
+update this docstring.
+"""

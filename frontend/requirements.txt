@@ -1,0 +1,7 @@
+# Frontend dependencies (pin versions when you install).
+# Expected:
+#   streamlit        - UI framework
+#   requests         - HTTP calls to the FastAPI backend
+#   python-dotenv    - read BACKEND_URL from the root .env
+#   pandas           - tables on the Knowledge Map page
+#   plotly           - (optional) charts / topic graph on the Knowledge Map page
