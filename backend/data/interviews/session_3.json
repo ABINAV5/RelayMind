@@ -1,0 +1,33 @@
+{
+  "session": 3,
+  "date": "2026-11-13",
+  "expert": "Suresh",
+  "title": "Vendor quirks: logistics, MSME and duplicate invoices",
+  "duration_minutes": 28,
+  "turns": [
+    {
+      "question": "In session 2 you mentioned Prasad at Reddy Logistics. Are there any habits of Reddy Logistics that cause trouble?",
+      "answer": "Reddy Logistics always sends their monthly freight invoice late, usually after the 25th. By then the current month payment run list is closed, so their payment goes in the next month's first Friday run. Don't panic when Prasad calls, just tell him the invoice came after the 25th. Also, they are a GTA, a goods transport agency, so GST is under reverse charge at 5%. We pay the GST ourselves and their invoice should not charge GST. If their invoice shows GST, send it back.",
+      "topic": "vendor-quirks",
+      "entity": "Reddy Logistics"
+    },
+    {
+      "question": "You said Mr. Venkat from Sri Venkateswara Packaging follows up often. Is there a reason to prioritise them?",
+      "answer": "Yes. Sri Venkateswara Packaging is registered as a micro enterprise under MSME. Under the MSMED Act we must pay MSME vendors within 45 days of acceptance. And since last year, under section 43B(h) of the Income Tax Act, if we pay late the expense is disallowed for that year, so the tax team gets very upset. I keep a separate filter in SAP B1 for MSME vendors and pay them first in every run. Their Udyam number is in the vendor master.",
+      "topic": "msme",
+      "entity": "Sri Venkateswara Packaging"
+    },
+    {
+      "question": "Are there vendors that send duplicate invoices?",
+      "answer": "Godavari Glass Works, who supply our injection vials, email the same invoice PDF two or three times, sometimes with a new email subject. SAP B1 will not stop you if the reference number is typed differently. Always search the vendor reference number before posting any Godavari invoice. I once caught a duplicate of 3.2 lakh in 2023 only because the ageing looked too high.",
+      "topic": "vendor-quirks",
+      "entity": "Godavari Glass Works"
+    },
+    {
+      "question": "Any vendors with service contracts or recurring invoices?",
+      "answer": "Bharat Lab Instruments has the annual maintenance contract for our HPLC machines. They invoice quarterly in advance, in April, July, October and January. Do not book the full amount as expense. It goes to prepaid expenses and is amortised monthly, the journal is a recurring posting in SAP B1 that I set up. Also TDS under section 194J at 2% applies because it is technical service.",
+      "topic": "vendor-quirks",
+      "entity": "Bharat Lab Instruments"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "session": 2,
+  "date": "2026-11-06",
+  "expert": "Suresh",
+  "title": "Approvals, advances and the first vendor contacts",
+  "duration_minutes": 22,
+  "turns": [
+    {
+      "question": "Last time you mentioned Ramesh and Mrs. Padmaja Rao approve invoices. What exactly is the approval matrix by value?",
+      "answer": "Up to 1 lakh rupees, I can approve myself as AP. From 1 lakh to 5 lakh it needs Ramesh Iyer, the Finance Manager. Any invoice above 5 lakh needs CFO approval from Mrs. Padmaja Rao. The approval is done in SAP B1 as an approval stage, but for CFO approvals she prefers an email summary as well, otherwise it sits in her queue.",
+      "topic": "approvals",
+      "entity": "Approval matrix"
+    },
+    {
+      "question": "How do you handle advance payments to vendors?",
+      "answer": "Advances are only for new vendors or for imported material. You need a Proforma invoice and a signed advance request from Purchase. Book it as a down payment request in SAP B1, not as a normal invoice. When the final invoice comes, you must clear the down payment against it, otherwise the vendor ledger shows a debit balance and the ageing report looks wrong. I check open advances every month end.",
+      "topic": "payments",
+      "entity": "Down payments"
+    },
+    {
+      "question": "You said vendors call when payments are late. Which vendor contacts should Anjali know first?",
+      "answer": "For Lakshmi Chemicals, our biggest solvent supplier in Patancheru, the billing contact is Kiran, extension 118 on their main office line. For Reddy Logistics, talk to Prasad in their accounts team. For Sri Venkateswara Packaging, the owner Mr. Venkat himself handles payments, he is polite but he will follow up every two days if anything is pending.",
+      "topic": "contacts",
+      "entity": "Lakshmi Chemicals"
+    },
+    {
+      "question": "What happens if an invoice is wrongly posted and you need to reverse it?",
+      "answer": "Never delete. Create an AP credit memo in SAP B1 referencing the original invoice, with the same GST breakup. Then repost the correct invoice. If the period is already closed, ask Ramesh to reopen the posting period for a day. Also inform the tax team, because GSTR-2B will still show the vendor's original invoice.",
+      "topic": "corrections",
+      "entity": "SAP Business One"
+    }
+  ]
+}

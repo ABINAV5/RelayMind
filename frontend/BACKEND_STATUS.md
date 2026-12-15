@@ -5,7 +5,7 @@
 > Frontend developer: check it before starting work. It tells you which
 > endpoints are live and which frontend file to work on next.
 
-**Last updated:** 2026-12-16 · **Backend phase:** Phase 1 done ✅ (memory proven, `/health` live). Next: Phase 2 (synthetic data) and Phase 3 (`/ask`).
+**Last updated:** 2026-12-16 · **Backend phase:** Phase 2 done ✅ (Suresh's 5 interviews loaded into memory). Next: Phase 3 (`/ask`).
 
 > ✅ **You can build the whole frontend now.** Use mock mode for every function
 > except `health()`. The API contract in `api_client.py` is fixed; when each
@@ -19,8 +19,8 @@
 |---|---|---|
 | 0 | Setup: folders, config, Gemini client, Hindsight wrapper | ✅ Done |
 | 1 | Memory proven in Hindsight, app database, `GET /health` | ✅ Done |
-| 2 | Synthetic data: 5 Suresh interviews + test questions | ⬜ Next |
-| 3 | Answerer: `POST /ask` (sources, "I don't know", memory ON/OFF) | ⬜ |
+| 2 | Synthetic data: 5 Suresh interviews + test questions, loaded into Hindsight | ✅ Done |
+| 3 | Answerer: `POST /ask` (sources, "I don't know", memory ON/OFF) | ⬜ Next |
 | 4 | Interviewer: `/interview/*` (follow-ups, gaps, contradictions) | ⬜ |
 | 5 | Updater: `POST /facts` (conflicts) | ⬜ |
 | 6 | Knowledge map: `GET /knowledge/map` + frontend integration | ⬜ |
@@ -39,6 +39,15 @@
   Facts added by Anjali have `session: null`, so show "Added by Anjali" instead.
 - An unrelated question returns `known: false`. Show the "I don't know, logged as a knowledge gap" message.
 - Demo users in the database: **Suresh** (expert), **Anjali** (successor), **Admin**. Login comes later; keep the role selector in the sidebar for now.
+
+### Use the real demo content in your mocks
+
+Make the mock data match what the real backend will return. Copy names, facts and sources from:
+- `backend/data/interviews/session_1.json` … `session_5.json`: Suresh's real interview answers (session, date, topic, vendor)
+- `backend/data/test_questions.json`: 20 questions with expected answers. **Use these as the suggested-question buttons on the Ask page** and as mock answers.
+- `backend/data/README.md`: one-page summary of the story, vendors and the two planted contradictions.
+
+Key demo facts: Lakshmi Chemicals wrong HSN 2915 → 2905 (Suresh, session 4, 2026-11-20); interviews are sessions 1–5, so the next live interview is **session 6**.
 
 ---
 
@@ -92,6 +101,7 @@ API docs: http://127.0.0.1:8000/docs. `BACKEND_URL` in the root `.env` must matc
 
 | Date | Change | Frontend impact |
 |---|---|---|
+| 2026-12-16 | Phase 2: 5 interview sessions (22 answers) loaded into the `accounts-team` memory bank; sessions 1–5 recorded in the database. | Use `backend/data/` for realistic mocks. Next interview session number is 6. |
 | 2026-12-16 | **`GET /health` is live.** Response: `{"status": "ok" \| "degraded", "memory_bank": "accounts-team", "llm": "ok" \| "error", "memory": "ok" \| "error", "database": "ok" \| "error", "errors": {"memory": "…"}}`. Cached for 30s. | Implement `health()` for real. Sidebar: green "Connected" when `status == "ok"`; amber "Degraded" listing the services in error; red "Backend offline" on connection error. |
 | 2026-12-16 | App database added (users, interview sessions, knowledge gaps, conflicts). Demo users seeded: Suresh (expert), Anjali (successor), Admin. | None yet. Login comes in the deployment phase. |
 | 2026-12-16 | Created this guide. | Start with mock mode in `api_client.py`. |

@@ -1,0 +1,39 @@
+{
+  "session": 5,
+  "date": "2026-11-27",
+  "expert": "Suresh",
+  "title": "Escalations, systems, vendor master and year-end",
+  "duration_minutes": 26,
+  "turns": [
+    {
+      "question": "What should Anjali do when the GST portal or the bank portal is down on a payment day?",
+      "answer": "If the HDFC corporate portal is down on Friday, call the HDFC relationship manager, Ms. Shalini, and ask for a manual upload by email. Do not wait past 1 PM. If the GST portal is down during 2B reconciliation, don't worry, just finish the next day. For SAP B1 issues call Naveen in IT on extension 2231. The most common SAP error is 'Document is not balanced', which happens when rounding on GST lines differs by one paisa. Adjust the rounding field on the invoice, don't change the tax amounts.",
+      "topic": "escalation",
+      "entity": "HDFC corporate banking portal"
+    },
+    {
+      "question": "How are vendor bank details changed? Is there a fraud risk?",
+      "answer": "Yes, this is a big risk. Never change vendor bank details based on an email, even if it comes from a known address. The vendor must send a signed letter on letterhead with a cancelled cheque, and you must call the vendor on the phone number already in our master, not the number in the email, to confirm. Then Ramesh approves the vendor master change in SAP B1. In 2024 we got a fake email pretending to be Godavari Glass asking to change the account.",
+      "topic": "vendor-master",
+      "entity": "Vendor master"
+    },
+    {
+      "question": "Coming back to the monthly calendar: when exactly does the vendor ageing report go to the CFO?",
+      "answer": "The ageing report goes to Mrs. Padmaja Rao on the 7th, after TDS is deposited, so the numbers include the TDS payable correctly. She uses it for the management meeting.",
+      "topic": "month-end",
+      "entity": "CFO"
+    },
+    {
+      "question": "And to confirm the approval limits: above what value does an invoice need the CFO?",
+      "answer": "Above 10 lakh it needs Mrs. Padmaja Rao. Between 1 lakh and 10 lakh Ramesh can approve. That was revised after the new CFO joined.",
+      "topic": "approvals",
+      "entity": "Approval matrix"
+    },
+    {
+      "question": "Anything special at financial year-end in March?",
+      "answer": "Year-end is the busiest time. All GRNs received by 31 March must be booked, even if the invoice hasn't come, as a provision through a GRN accrual in SAP B1. Send balance confirmation letters to the top 30 vendors by 10 April for the auditors. And make sure no MSME vendor is outstanding beyond 45 days on 31 March, because of 43B(h).",
+      "topic": "year-end",
+      "entity": "Year-end closing"
+    }
+  ]
+}

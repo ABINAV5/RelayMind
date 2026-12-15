@@ -1,0 +1,33 @@
+{
+  "session": 4,
+  "date": "2026-11-20",
+  "expert": "Suresh",
+  "title": "GST, HSN codes, e-invoicing and TDS",
+  "duration_minutes": 30,
+  "turns": [
+    {
+      "question": "You mentioned Lakshmi Chemicals as your biggest solvent supplier. Are there any GST issues specific to them?",
+      "answer": "Yes, this is very important. Lakshmi Chemicals always puts the wrong HSN code on their invoices. They write 2915, which is for carboxylic acids, but the isopropyl alcohol they supply us is HSN 2905, acyclic alcohols. If you upload it as it is, the invoice is rejected in our GST compliance check and the ITC gets stuck. I correct the HSN to 2905 in SAP B1 before posting, and I add a note in the remarks field. I have told Kiran many times, they don't change their billing master.",
+      "topic": "gst-hsn",
+      "entity": "Lakshmi Chemicals"
+    },
+    {
+      "question": "Which vendors must send e-invoices, and how do you check them?",
+      "answer": "Any vendor with aggregate turnover above 5 crore must issue an e-invoice with an IRN and QR code. Lakshmi Chemicals, Godavari Glass and Reddy Logistics are all above the limit. Before posting, I scan the QR code or check the IRN on the e-invoice portal. If the IRN is missing on an invoice that needs one, the invoice is invalid for ITC, so do not post it; send it back.",
+      "topic": "gst-einvoice",
+      "entity": "E-invoicing"
+    },
+    {
+      "question": "What do you do when GSTR-2B doesn't match your books?",
+      "answer": "Every month by the 12th I run the 2B reconciliation in Excel against the SAP B1 purchase register. If a vendor's invoice is in our books but not in 2B, it means the vendor has not filed GSTR-1. We hold the GST portion of the payment until it appears in 2B, we pay only the base amount. I email the vendor and copy Mr. Srinivas from Rao and Associates. When it appears in 2B, release the GST amount in the next Friday run.",
+      "topic": "gst-reconciliation",
+      "entity": "GSTR-2B"
+    },
+    {
+      "question": "Which TDS sections come up most often?",
+      "answer": "Section 194Q is the big one for us: 0.1% TDS on purchases from a vendor once total purchases cross 50 lakh in the financial year. Lakshmi Chemicals crosses it by June every year. Then 194C at 1% or 2% for contractors like Reddy Logistics, and 194J at 2% for technical services like Bharat Lab. TDS has to be deposited by the 7th of the next month.",
+      "topic": "tds",
+      "entity": "TDS"
+    }
+  ]
+}

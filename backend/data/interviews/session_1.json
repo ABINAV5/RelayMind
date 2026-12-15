@@ -1,0 +1,39 @@
+{
+  "session": 1,
+  "date": "2026-11-03",
+  "expert": "Suresh",
+  "title": "Role overview and the monthly AP calendar",
+  "duration_minutes": 25,
+  "turns": [
+    {
+      "question": "Suresh, thanks for doing this. To start, can you describe your role and what a normal month looks like in Accounts Payable?",
+      "answer": "I have been the Senior AP Executive at Deccan Pharma for 12 years. We process roughly 850 to 950 vendor invoices a month, mostly raw materials, packaging and logistics. Everything is booked in SAP Business One. My day is mainly three-way matching (PO, GRN and invoice), chasing approvals, and preparing the weekly payment run.",
+      "topic": "overview",
+      "entity": "SAP Business One"
+    },
+    {
+      "question": "Walk me through the three-way match. What do you actually check?",
+      "answer": "For every invoice I open the Purchase Order and the Goods Receipt Note in SAP B1. Quantity on the invoice must match the GRN quantity, and the rate must match the PO rate. We allow a tolerance of 2% on value for raw materials because of rounding and freight; anything above 2% goes back to Purchase, to Mahesh in the purchase team, for a revised PO or a credit note. Never post an invoice without a GRN, even if the plant says the material has arrived. Stores must post the GRN first.",
+      "topic": "three-way-match",
+      "entity": "Purchase team"
+    },
+    {
+      "question": "What are the fixed dates in the monthly calendar that a successor must never miss?",
+      "answer": "Three dates. First, the vendor ageing report goes to the CFO, Mrs. Padmaja Rao, on the 5th of every month. She reviews it before the management meeting. Second, TDS for the previous month must be deposited by the 7th. Third, GSTR-2B reconciliation must be finished by the 12th so that the tax team can file GSTR-3B by the 20th. If 2B reconciliation is late, the tax team cannot claim input credit properly.",
+      "topic": "month-end",
+      "entity": "CFO"
+    },
+    {
+      "question": "How often do payments go out, and how is the payment run prepared?",
+      "answer": "Payment run is every Friday. On Thursday afternoon I pull the list of approved invoices that are due in the next seven days, export it from SAP B1, and send it to Ramesh Iyer, the Finance Manager, for sign-off. On Friday the file is uploaded to the HDFC corporate banking portal before 2 PM. After 2 PM the bank processes it the next working day, so vendors get paid on Monday and they will call you.",
+      "topic": "payments",
+      "entity": "HDFC corporate banking portal"
+    },
+    {
+      "question": "Who are the most important people you work with day to day?",
+      "answer": "Ramesh Iyer, Finance Manager, approves payment runs and mid-value invoices. Mrs. Padmaja Rao, CFO, approves high-value invoices and gets the ageing report. Mahesh in Purchase for PO issues. Swathi in Stores for GRNs. Our GST consultant is Mr. Srinivas from Rao and Associates, a CA firm in Somajiguda. For SAP B1 problems call Naveen in IT on extension 2231.",
+      "topic": "contacts",
+      "entity": "Ramesh Iyer"
+    }
+  ]
+}
