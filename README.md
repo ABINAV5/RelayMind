@@ -123,7 +123,7 @@ flowchart LR
 | Layer | Technology |
 |---|---|
 | Memory | **Hindsight** (Vectorize) |
-| LLM | **Google Gemini** — `gemini-2.5-flash` (primary), `gemini-2.5-flash-lite` (fallback) |
+| LLM | **Google Gemini** — `gemini-3.5-flash` (primary), `gemini-3.5-flash-lite` (fallback) |
 | Agents | Python (LangChain / LangGraph — to be finalized) |
 | Backend | **FastAPI** |
 | Frontend | **Streamlit** |
@@ -204,8 +204,8 @@ Then open `.env` and fill in your keys:
 | Variable | Description |
 |---|---|
 | `GEMINI_API_KEY` | Your Google Gemini API key |
-| `GEMINI_PRIMARY_MODEL` | Main model (default `gemini-2.5-flash`) |
-| `GEMINI_FALLBACK_MODEL` | Fallback model (default `gemini-2.5-flash-lite`) |
+| `GEMINI_PRIMARY_MODEL` | Main model (default `gemini-3.5-flash`) |
+| `GEMINI_FALLBACK_MODEL` | Fallback model (default `gemini-3.5-flash-lite`) |
 | `HINDSIGHT_API_KEY` | Your Hindsight API key |
 | `HINDSIGHT_URL` | Hindsight API URL |
 | `HINDSIGHT_BANK_ID` | Memory bank name (default `accounts-team`) |
