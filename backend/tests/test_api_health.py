@@ -15,7 +15,7 @@ from app.main import app
 @pytest.fixture
 def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setattr(health, "_cache", None)
-    monkeypatch.setattr(health.GeminiClient, "ping", lambda self: None)
+    monkeypatch.setattr(health.OpenAIClient, "ping", lambda self: None)
     monkeypatch.setattr(health, "_ping_memory", lambda: None)
     with TestClient(app) as c:
         yield c

@@ -16,7 +16,7 @@ from app.agents.answerer import Answerer
 from app.api.deps import TeamContext, find_team_user, get_current_team
 from app.db.database import get_db
 from app.db.models import KnowledgeGap
-from app.llm.gemini_client import GeminiClient, LLMError
+from app.llm.openai_client import OpenAIClient, LLMError
 from app.memory.client import MemoryError_, MemoryStore
 
 logger = logging.getLogger(__name__)
@@ -47,7 +47,7 @@ class AskResponse(BaseModel):
 def build_answerer(team: TeamContext) -> tuple[Answerer, MemoryStore]:
     """Wire the Answerer to the caller's team bank (overridden in tests)."""
     store = MemoryStore(bank_id=team.bank_id)
-    return Answerer(GeminiClient(), store, team.team_name, team.organization_name), store
+    return Answerer(OpenAIClient(), store, team.team_name, team.organization_name), store
 
 
 @router.post("/ask", response_model=AskResponse)

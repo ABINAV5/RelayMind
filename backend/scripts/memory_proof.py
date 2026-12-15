@@ -2,7 +2,7 @@
 
 Proves the core loop works end to end before anything else is built:
 
-1. Check the Gemini key/models respond.
+1. Check the OpenAI key/models respond.
 2. Create a Hindsight memory bank (a throw-away test bank, so the demo bank stays clean).
 3. Store ONE fact (the planted Lakshmi Chemicals HSN fact) with source metadata.
 4. Recall it with a DIFFERENTLY-WORDED question and print the source.
@@ -19,7 +19,7 @@ import time
 from dataclasses import replace
 
 from app.config import ConfigError, get_settings
-from app.llm.gemini_client import GeminiClient, LLMError
+from app.llm.openai_client import OpenAIClient, LLMError
 from app.memory.client import FactSource, MemoryError_, MemoryStore
 
 TEST_BANK = "relaymind-phase1-proof"
@@ -41,11 +41,11 @@ def main() -> int:
         print(f"❌ {exc}")
         return 1
 
-    # 1. Gemini
-    print(f"1) Checking Gemini ({settings.gemini_primary_model}) ...")
+    # 1. OpenAI
+    print(f"1) Checking OpenAI ({settings.openai_primary_model}) ...")
     try:
-        reply = GeminiClient(settings).generate("Reply with exactly: OK")
-        print(f"   ✅ Gemini replied: {reply!r}")
+        reply = OpenAIClient(settings).generate("Reply with exactly: OK")
+        print(f"   ✅ OpenAI replied: {reply!r}")
     except LLMError as exc:
         print(f"   ❌ {exc}")
         return 1

@@ -31,7 +31,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(
     title="RelayMind API",
-    description="Knowledge handover agent with persistent memory (Hindsight + Gemini).",
+    description="Knowledge handover agent with persistent memory (Hindsight + OpenAI).",
     version="0.1.0",
     lifespan=lifespan,
 )

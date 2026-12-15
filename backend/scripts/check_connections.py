@@ -12,19 +12,19 @@ import warnings
 from hindsight_client import Hindsight
 
 from app.config import ConfigError, get_settings
-from app.llm.gemini_client import GeminiClient, LLMError
+from app.llm.openai_client import OpenAIClient, LLMError
 
 logging.disable(logging.WARNING)
 warnings.filterwarnings("ignore")
 
 
-def check_gemini() -> bool:
+def check_llm() -> bool:
     try:
-        GeminiClient(get_settings()).generate("Reply with exactly: OK")
-        print("✅ Gemini     : connected")
+        OpenAIClient(get_settings()).generate("Reply with exactly: OK")
+        print("✅ OpenAI     : connected")
         return True
     except LLMError as exc:
-        print(f"❌ Gemini     : {exc}")
+        print(f"❌ OpenAI     : {exc}")
         return False
 
 
@@ -68,7 +68,7 @@ def main() -> int:
     except ConfigError as exc:
         print(f"❌ {exc}")
         return 1
-    ok = all([check_gemini(), check_hindsight()])
+    ok = all([check_llm(), check_hindsight()])
     print("\nAll connections OK 🎉" if ok else "\nFix the ❌ items above, then run this again.")
     return 0 if ok else 1
 

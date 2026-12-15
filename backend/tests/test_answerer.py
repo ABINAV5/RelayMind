@@ -12,7 +12,7 @@ from app.agents.answerer import UNKNOWN_ANSWER, Answerer, _parse_decision, clean
 from app.api import ask as ask_api
 from app.db.database import SessionLocal
 from app.db.models import KnowledgeGap
-from app.llm.gemini_client import LLMError
+from app.llm.openai_client import LLMError
 from app.main import app
 from app.memory.client import Memory
 

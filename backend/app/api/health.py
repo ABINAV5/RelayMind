@@ -2,7 +2,7 @@
 
 Used by the frontend sidebar ("Connected" / "Backend offline") and by the
 hosting platform's health check. Results are cached briefly so frequent
-polling doesn't hit Gemini/Hindsight on every request.
+polling doesn't hit OpenAI/Hindsight on every request.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 from app.config import get_settings
 from app.db.database import ping_db
-from app.llm.gemini_client import GeminiClient
+from app.llm.openai_client import OpenAIClient
 from app.memory.client import MemoryStore
 
 router = APIRouter(tags=["health"])
@@ -54,7 +54,7 @@ def _ping_memory() -> None:
 def run_checks() -> HealthResponse:
     """Run all dependency checks (uncached)."""
     errors: dict[str, str] = {}
-    llm = _check("llm", lambda: GeminiClient().ping(), errors)
+    llm = _check("llm", lambda: OpenAIClient().ping(), errors)
     memory = _check("memory", _ping_memory, errors)
     database = _check("database", ping_db, errors)
     return HealthResponse(
@@ -69,7 +69,7 @@ def run_checks() -> HealthResponse:
 
 @router.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
-    """Report the status of Gemini, Hindsight and the app database."""
+    """Report the status of OpenAI, Hindsight and the app database."""
     global _cache
     now = time.monotonic()
     if _cache is None or now - _cache[0] > _CACHE_SECONDS:

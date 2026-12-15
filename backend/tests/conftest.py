@@ -8,7 +8,7 @@ import os
 # variables that already exist, so the real .env keys are never used in tests.
 os.environ.update(
     {
-        "GEMINI_API_KEY": "test-gemini-key",
+        "OPENAI_API_KEY": "test-openai-key",
         "HINDSIGHT_API_KEY": "test-hindsight-key",
         "HINDSIGHT_URL": "http://hindsight.invalid",
         "HINDSIGHT_BANK_ID": "test-bank",

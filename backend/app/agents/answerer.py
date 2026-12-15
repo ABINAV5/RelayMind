@@ -5,7 +5,7 @@ Memory ON pipeline
 1. **Recall** facts from the team's Hindsight bank (search by meaning; only
    citable facts, which carry person/session/date metadata).
 2. **Pre-filter** facts whose semantic similarity is clearly unrelated.
-3. **Grounded answer**: Gemini sees ONLY the numbered facts and returns JSON:
+3. **Grounded answer**: the LLM sees ONLY the numbered facts and returns JSON:
    whether the facts answer the question, the answer, and which facts it used.
    Phase 2 showed that unrelated questions still recall similar-looking facts
    (e.g. "Lakshmi's bank account number?" matches bank-change rules at 0.77),
@@ -14,7 +14,7 @@ Memory ON pipeline
    (person, session, date). An answer that cites nothing is not shown.
 5. **Unknown** -> honest "I don't know", and the caller logs a knowledge gap.
 
-Memory OFF: the same question goes to Gemini with no memory at all. This is
+Memory OFF: the same question goes to the LLM with no memory at all. This is
 the "before" half of the before/after demo and is clearly labelled generic.
 """
 
@@ -26,7 +26,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
-from app.llm.gemini_client import LLMError
+from app.llm.openai_client import LLMError
 from app.memory.client import Memory
 
 logger = logging.getLogger(__name__)

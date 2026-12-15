@@ -101,18 +101,18 @@ flowchart LR
         INT[Interviewer Agent]
         ANS[Answerer Agent]
         UPD[Updater Agent]
-        LLM[Gemini Client<br/>retry + fallback]
+        LLM[OpenAI Client<br/>retry + fallback]
         MEM[Hindsight Wrapper]
     end
 
     HS[(Hindsight<br/>Memory Bank)]
-    GEMINI[[Google Gemini API]]
+    OPENAI[[OpenAI API]]
 
     UI1 & UI2 & UI3 -->|HTTP| API
     API --> INT & ANS & UPD
     INT & ANS & UPD --> LLM
     INT & ANS & UPD --> MEM
-    LLM --> GEMINI
+    LLM --> OPENAI
     MEM --> HS
 ```
 
@@ -123,7 +123,7 @@ flowchart LR
 | Layer | Technology |
 |---|---|
 | Memory | **Hindsight** (Vectorize) |
-| LLM | **Google Gemini** — `gemini-3.5-flash` (primary), `gemini-3.5-flash-lite` (fallback) |
+| LLM | **OpenAI** — `gpt-5-mini` (primary), `gpt-5-nano` (fallback), set in `.env`. Embeddings are handled inside Hindsight. |
 | Agents | Python (LangChain / LangGraph — to be finalized) |
 | Backend | **FastAPI** |
 | Frontend | **Streamlit** |
@@ -152,7 +152,7 @@ RelayMind/
 │   │   │   ├── answerer.py
 │   │   │   └── updater.py
 │   │   └── llm/
-│   │       └── gemini_client.py  # Gemini calls with retries + model fallback
+│   │       └── openai_client.py  # OpenAI calls with retries + model fallback
 │   ├── data/
 │   │   ├── interviews/     # Synthetic interview transcripts (Suresh)
 │   │   └── test_questions.json
@@ -177,7 +177,7 @@ RelayMind/
 
 - Python **3.10+**
 - Git
-- A **Google Gemini** API key — <https://aistudio.google.com/apikey>
+- An **OpenAI** API key — <https://platform.openai.com/api-keys>
 - A **Hindsight** API key and URL — <https://hindsight.vectorize.io>
 
 ### 1. Clone the repository
@@ -203,9 +203,9 @@ Then open `.env` and fill in your keys:
 
 | Variable | Description |
 |---|---|
-| `GEMINI_API_KEY` | Your Google Gemini API key |
-| `GEMINI_PRIMARY_MODEL` | Main model (default `gemini-3.5-flash`) |
-| `GEMINI_FALLBACK_MODEL` | Fallback model (default `gemini-3.5-flash-lite`) |
+| `OPENAI_API_KEY` | Your OpenAI API key |
+| `OPENAI_PRIMARY_MODEL` | Main model (default `gpt-5-mini`) |
+| `OPENAI_FALLBACK_MODEL` | Fallback model (default `gpt-5-nano`) |
 | `HINDSIGHT_API_KEY` | Your Hindsight API key |
 | `HINDSIGHT_URL` | Hindsight API URL |
 | `HINDSIGHT_BANK_ID` | Memory bank name (default `accounts-team`) |
@@ -221,7 +221,7 @@ cd backend
 python -m venv venv
 # Windows: venv\Scripts\activate    |   macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
-python -m scripts.check_connections   # verify Gemini + Hindsight keys
+python -m scripts.check_connections   # verify OpenAI + Hindsight keys
 python -m scripts.init_db             # create tables + demo users
 python -m scripts.seed_memory --reset # load Suresh's interviews into Hindsight
 uvicorn app.main:app --reload         # API docs: http://127.0.0.1:8000/docs
@@ -251,7 +251,7 @@ We are a team of three. Each person owns a separate area so we rarely touch the 
 
 | Member | Area | Folders |
 |---|---|---|
-| **Member A** — Memory & Backend | Hindsight wrapper, Gemini client, config, API | `backend/app/memory/`, `backend/app/llm/`, `backend/app/main.py`, `backend/app/config.py` |
+| **Member A** — Memory & Backend | Hindsight wrapper, OpenAI client, config, API | `backend/app/memory/`, `backend/app/llm/`, `backend/app/main.py`, `backend/app/config.py` |
 | **Member B** — Agents | Interviewer, Answerer, Updater | `backend/app/agents/` |
 | **Member C** — Frontend & Demo | Streamlit UI, synthetic data, demo | `frontend/`, `backend/data/` |
 

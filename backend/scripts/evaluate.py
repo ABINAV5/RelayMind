@@ -6,7 +6,7 @@ Mode ``recall`` (Phase 2): checks Hindsight retrieval only, without the LLM.
   For "unknown" questions: how close is the best match? The gap between the
   two groups' semantic scores tells the Answerer where "I don't know" starts.
 
-Mode ``answer`` (Phase 3): runs the full Answerer (recall + Gemini) end to end.
+Mode ``answer`` (Phase 3): runs the full Answerer (recall + OpenAI) end to end.
   Answerable questions must be answered (known), contain the expected terms
   and cite the expected session. Unknown questions must get "I don't know".
 
@@ -24,7 +24,7 @@ import time
 from pathlib import Path
 
 from app.agents.answerer import Answerer
-from app.llm.gemini_client import GeminiClient, LLMError
+from app.llm.openai_client import OpenAIClient, LLMError
 from app.memory.client import Memory, MemoryStore
 
 logging.disable(logging.WARNING)
@@ -87,7 +87,7 @@ def evaluate_answers(delay: float) -> int:
     print(f"{'ID':<4} {'Category':<13} {'Known':<6} {'Terms':<6} {'Cited':<6} {'Secs':<5} Answer")
     print("-" * 110)
     with MemoryStore() as store:
-        answerer = Answerer(GeminiClient(), store, "Accounts Payable", "Deccan Pharma Ltd, Hyderabad")
+        answerer = Answerer(OpenAIClient(), store, "Accounts Payable", "Deccan Pharma Ltd, Hyderabad")
         for q in questions:
             t0 = time.perf_counter()
             try:

@@ -28,9 +28,9 @@ class ConfigError(RuntimeError):
 class Settings:
     """Typed, immutable application settings."""
 
-    gemini_api_key: str
-    gemini_primary_model: str
-    gemini_fallback_model: str
+    openai_api_key: str
+    openai_primary_model: str
+    openai_fallback_model: str
     hindsight_api_key: str
     hindsight_url: str
     hindsight_bank_id: str
@@ -65,9 +65,9 @@ def get_settings() -> Settings:
     """Load settings from ``.env`` (once) and validate required keys."""
     load_dotenv(ENV_FILE)
     return Settings(
-        gemini_api_key=_require("GEMINI_API_KEY"),
-        gemini_primary_model=os.getenv("GEMINI_PRIMARY_MODEL", "gemini-3.5-flash"),
-        gemini_fallback_model=os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite"),
+        openai_api_key=_require("OPENAI_API_KEY"),
+        openai_primary_model=os.getenv("OPENAI_PRIMARY_MODEL", "gpt-5-mini"),
+        openai_fallback_model=os.getenv("OPENAI_FALLBACK_MODEL", "gpt-5-nano"),
         hindsight_api_key=_require("HINDSIGHT_API_KEY"),
         hindsight_url=_require("HINDSIGHT_URL"),
         hindsight_bank_id=os.getenv("HINDSIGHT_BANK_ID", "accounts-team"),

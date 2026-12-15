@@ -17,7 +17,7 @@
 
 | Phase | What | Status |
 |---|---|---|
-| 0 | Setup: folders, config, Gemini client, Hindsight wrapper | ✅ Done |
+| 0 | Setup: folders, config, LLM client, Hindsight wrapper | ✅ Done |
 | 1 | Memory proven in Hindsight, app database, `GET /health` | ✅ Done |
 | 2 | Synthetic data: 5 Suresh interviews + test questions, loaded into Hindsight | ✅ Done |
 | 3 | Answerer: `POST /ask` (sources, "I don't know", memory ON/OFF). 95% on the 20 test questions | ✅ Done |
@@ -32,7 +32,7 @@
 |---|---|---|
 | Saving a fact (interview answer, "Add knowledge") | **2.5–4 s** | Spinner "Saving to memory…", disable the input |
 | Searching memory | 0.5–1.5 s | Small spinner |
-| Full answer (`/ask`, search + Gemini) | **measured avg 4–5 s, max ~9 s** | Spinner "Searching Suresh's knowledge…" |
+| Full answer (`/ask`, search + LLM) | **measured avg 4–5 s, max ~9 s** (re-measure after the OpenAI switch) | Spinner "Searching Suresh's knowledge…" |
 | Side-by-side compare (2 calls) | expect up to ~10 s | Show each column as it arrives if possible |
 
 - Every memory-ON answer comes with at least one **source** (`person`, `session`, `date`).
@@ -101,7 +101,8 @@ API docs: http://127.0.0.1:8000/docs. `BACKEND_URL` in the root `.env` must matc
 
 | Date | Change | Frontend impact |
 |---|---|---|
-| 2026-12-16 | **`POST /ask` is live.** Memory ON: answer + `sources` (person, session, date, excerpt), `known`, `confidence`. Unknown questions return `known: false` with an "I don't know" answer and are logged as knowledge gaps. Memory OFF: generic Gemini answer, `sources: []`, `confidence: "low"`. Errors: **503** with `{"detail": "<friendly message>"}` if Gemini/Hindsight is down or the AI usage limit is reached; **422** if the question is empty or shorter than 3 characters. | Connect `ask()` to the real backend. Show `detail` from a 503 in `st.error`. When `known` is false, show the "I don't know, logged as a knowledge gap" message instead of sources. For side-by-side, call `ask()` twice (`use_memory` false/true). |
+| 2026-12-16 | LLM switched from Google Gemini to **OpenAI**. | None. The API contract is unchanged. |
+| 2026-12-16 | **`POST /ask` is live.** Memory ON: answer + `sources` (person, session, date, excerpt), `known`, `confidence`. Unknown questions return `known: false` with an "I don't know" answer and are logged as knowledge gaps. Memory OFF: generic LLM answer, `sources: []`, `confidence: "low"`. Errors: **503** with `{"detail": "<friendly message>"}` if the LLM/Hindsight is down or the AI usage limit is reached; **422** if the question is empty or shorter than 3 characters. | Connect `ask()` to the real backend. Show `detail` from a 503 in `st.error`. When `known` is false, show the "I don't know, logged as a knowledge gap" message instead of sources. For side-by-side, call `ask()` twice (`use_memory` false/true). |
 | 2026-12-16 | Phase 2: 5 interview sessions (22 answers) loaded into the `accounts-team` memory bank; sessions 1–5 recorded in the database. | Use `backend/data/` for realistic mocks. Next interview session number is 6. |
 | 2026-12-16 | **`GET /health` is live.** Response: `{"status": "ok" \| "degraded", "memory_bank": "accounts-team", "llm": "ok" \| "error", "memory": "ok" \| "error", "database": "ok" \| "error", "errors": {"memory": "…"}}`. Cached for 30s. | Implement `health()` for real. Sidebar: green "Connected" when `status == "ok"`; amber "Degraded" listing the services in error; red "Backend offline" on connection error. |
 | 2026-12-16 | App database added (users, interview sessions, knowledge gaps, conflicts). Demo users seeded: Suresh (expert), Anjali (successor), Admin. | None yet. Login comes in the deployment phase. |
