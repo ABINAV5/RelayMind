@@ -53,10 +53,13 @@ ask(question: str, use_memory: bool, asked_by: str = "Anjali") -> POST /ask   �
                            "date": "2026-11-20", "excerpt": str} ]}
     errors: 503 {"detail": "<friendly message>"} (AI/memory down), 422 (empty question)
 
-add_fact(text: str, added_by: str = "Anjali") -> POST /facts
+add_fact(text: str, added_by: str = "Anjali") -> POST /facts   ✅ LIVE
     body {"text": ..., "added_by": ...}
     returns {"stored": bool,
+             "message": str,                  # show to the user (why not saved, or "Saved…")
+             "fact": str | None, "topic": str | None, "entity": str | None,
              "conflicts": [ {"old": str, "old_source": str, "resolution": str} ]}
+    errors: 404 unknown added_by, 422 text too short, 503 AI/memory down
 
 get_knowledge_map() -> GET /knowledge/map
     returns {"total_facts": int, "sessions": int,

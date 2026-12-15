@@ -5,11 +5,11 @@
 > Frontend developer: check it before starting work. It tells you which
 > endpoints are live and which frontend file to work on next.
 
-**Last updated:** 2026-12-16 · **Backend phase:** Phase 4 done ✅ (`/interview/*` is live). Next: Phase 5 (`POST /facts`).
+**Last updated:** 2026-12-16 · **Backend phase:** Phase 5 done ✅ (`POST /facts` is live). Next: Phase 6 (`GET /knowledge/map` + connecting the frontend).
 
 > ✅ **You can build the whole frontend now.** Use mock mode for every function
-> except `add_fact()` and `get_knowledge_map()`. `health()`, `ask()` and the three
-> interview functions are live. The API contract in `api_client.py` is fixed; when each
+> except `get_knowledge_map()`. Everything else is live: `health()`, `ask()`,
+> `add_fact()` and the three interview functions. The API contract in `api_client.py` is fixed; when each
 > endpoint goes live you only swap the mock for the real call.
 
 ---
@@ -23,15 +23,16 @@
 | 2 | Synthetic data: 5 Suresh interviews + test questions, loaded into Hindsight | ✅ Done |
 | 3 | Answerer: `POST /ask` (sources, "I don't know", memory ON/OFF). 95% on the 20 test questions | ✅ Done |
 | 4 | Interviewer: `/interview/*` (follow-ups, gaps, contradictions) | ✅ Done |
-| 5 | Updater: `POST /facts` (conflicts) | ⬜ Next |
-| 6 | Knowledge map: `GET /knowledge/map` + frontend integration | ⬜ |
+| 5 | Updater: `POST /facts` (conflicts) | ✅ Done |
+| 6 | Knowledge map: `GET /knowledge/map` + frontend integration | ⬜ Next |
 | 7–8 | Testing, polish, deployment, docs | ⬜ |
 
 ### UX facts from Phase 1 tests (design the UI for these)
 
 | Action | Measured time | UI needed |
 |---|---|---|
-| Interview turn (`/interview/answer`) | **measured 3–5 s** (memory is saved in the background) | Spinner "Saving to memory…", disable the input |
+| Interview turn (`/interview/answer`) | **measured 3–5 s** (memory is saved in the background) |
+| Add knowledge (`/facts`) | **measured ~4–8 s** (waits for the save so the next question can use it) | Spinner "Checking and saving…", disable the button | Spinner "Saving to memory…", disable the input |
 | Searching memory | 0.5–1.5 s | Small spinner |
 | Full answer (`/ask`, search + LLM) | **measured avg ~3 s, max ~4.5 s** (OpenAI gpt-4o-mini) | Spinner "Searching Suresh's knowledge…" |
 | Side-by-side compare (2 calls) | expect up to ~10 s | Show each column as it arrives if possible |
@@ -76,7 +77,7 @@ Legend: ⬜ not started · 🟡 in progress · ✅ live (use the real backend) �
 |---|---|---|---|---|
 | `GET /health` | `health()` | `app.py` sidebar | ✅ ⚠️ | Live. Extra fields added: `memory`, `database`, `errors`. `status` can be `"degraded"`. See the change log. |
 | `POST /ask` | `ask()` | `pages/2_Ask.py` | ✅ | Live. Exactly the contract in `api_client.py`. Errors: 503 `{"detail": "…"}` when the AI/memory is down, 422 for an empty question. |
-| `POST /facts` | `add_fact()` | `pages/2_Ask.py` | ⬜ | Phase 5 |
+| `POST /facts` | `add_fact()` | `pages/2_Ask.py` | ✅ ⚠️ | Live. Extra fields `message`, `fact`, `topic`, `entity`. See the change log. |
 | `POST /interview/start` | `start_interview()` | `pages/1_Interview.py` | ✅ ⚠️ | Live. Extra fields added, see the change log. |
 | `POST /interview/answer` | `send_answer()` | `pages/1_Interview.py` | ✅ ⚠️ | Live. Extra fields added, see the change log. |
 | `POST /interview/end` | `end_interview()` | `pages/1_Interview.py` | ✅ ⚠️ | Live. Extra fields added, see the change log. |
@@ -102,6 +103,7 @@ API docs: http://127.0.0.1:8000/docs. `BACKEND_URL` in the root `.env` must matc
 
 | Date | Change | Frontend impact |
 |---|---|---|
+| 2026-12-16 | **`POST /facts` is live.** Body `{"text": str (5–2000 chars), "added_by": "Anjali"}`. Response `{"stored": bool, "message": str, "fact": str \| null, "topic": str \| null, "entity": str \| null, "conflicts": [{"old": str, "old_source": str, "resolution": str}]}`. Questions/greetings are refused with `stored: false` and a helpful `message`. Errors: **404** unknown `added_by`, **422** text too short, **503** AI/memory down. | Connect "✍️ Add new knowledge" on the Ask page. Show `message` (`st.success` if stored, `st.info` if not). For each conflict: `st.warning("Replaces: {old} ({old_source}) → {resolution}")`. Afterwards, asking about it returns the new fact with "Note: this was updated. Earlier, Suresh said…", and sources include "Anjali · added later" (`session: null`). |
 | 2026-12-16 | **`/interview/start`, `/interview/answer`, `/interview/end` are live.** Contract as in `api_client.py`, plus extra fields: start returns `open_gaps` (Anjali's unanswered questions the interview will cover) and `resumed` (true if an unfinished session was continued, same `session_id`, pending question re-sent); answer returns `resolved_gaps` (open questions this answer just answered). Errors: **404** unknown session or expert, **409** session already ended, **503** AI/memory down (`detail` message). | Connect the Interview page. Show `open_gaps` as "Anjali is waiting on: …" in the session panel and tick them off from `resolved_gaps` (🎉 toast). Show each contradiction as a warning box: *Earlier: `old` (`old_source`) · Now: `new`*. If `resumed`, show "Continuing session N". |
 | 2026-12-16 | `/ask` now shows changed facts: when a fact was updated, the answer ends with "Note: this was updated. Earlier, Suresh said: "…" (Session 1, date)." and both sessions appear in `sources` (newest first). Average answer time ~3 s. | No code change. Your source cards already show both. |
 | 2026-12-16 | LLM switched from Google Gemini to **OpenAI**. | None. The API contract is unchanged. |

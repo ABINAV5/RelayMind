@@ -280,7 +280,7 @@ We are a team of three. Each person owns a separate area so we rarely touch the 
 | 2 | Synthetic data — 5 interview transcripts, planted contradictions, 20 test questions, loaded into Hindsight (17/17 recall) | ✅ Done |
 | 3 | Answerer agent — sourced answers, "I don't know" fallback, Memory ON/OFF (19/20 on the test set) | ✅ Done |
 | 4 | Interviewer agent — follow-ups, gap detection, contradiction detection, closes successor's knowledge gaps | ✅ Done |
-| 5 | Updater — add new facts, flag conflicts | ⬜ Not started |
+| 5 | Updater — add new facts, flag conflicts (newer wins, history kept) | ✅ Done |
 | 6 | Frontend — Interview mode, Ask mode, Knowledge map | ⬜ Not started |
 | 7 | Testing & polish — evaluation, edge cases, error handling | ⬜ Not started |
 | 8 | Docs — final README, architecture, demo script and video | ⬜ Not started |
