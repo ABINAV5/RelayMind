@@ -1,0 +1,294 @@
+# 🧠 RelayMind — Knowledge Keeper
+
+> **"The expert leaves. The knowledge stays."**
+
+RelayMind is an AI knowledge-handover agent with **persistent memory**, powered by [Hindsight](https://hindsight.vectorize.io/).
+It interviews an experienced employee over several sessions, remembers everything they say, and later answers their successor's questions — **with sources**.
+
+Built for **HackwithHyderabad 4.0 — "AI Agents That Learn Using Hindsight"**.
+
+> 🚧 **Status:** Project structure is ready. Implementation is in progress phase by phase (see [Roadmap](#-roadmap)).
+
+---
+
+## 📌 Table of Contents
+
+- [The Problem](#-the-problem)
+- [Our Solution](#-our-solution)
+- [Demo Scenario](#-demo-scenario)
+- [How Hindsight Memory Is Used](#-how-hindsight-memory-is-used)
+- [Architecture](#-architecture)
+- [Tech Stack](#-tech-stack)
+- [Project Structure](#-project-structure)
+- [Getting Started](#-getting-started)
+- [Team Workflow](#-team-workflow)
+- [Roadmap](#-roadmap)
+
+---
+
+## ❗ The Problem
+
+Every company runs on **tribal knowledge**: the vendor who always sends the wrong code, the report that is *really* due on the 7th, the person you actually call when the portal is down.
+This knowledge lives in the heads of experienced employees. When they resign or retire, it walks out the door.
+
+Handover documents are rushed, incomplete, and rarely re-read. The successor learns the hard way — through rejected invoices, missed deadlines, and repeated mistakes.
+
+## 💡 Our Solution
+
+RelayMind captures, answers, and grows team knowledge in three stages:
+
+| Stage | Agent | What it does |
+|---|---|---|
+| **1. Capture** | 🎤 Interviewer | Runs short interview sessions with the expert. Recalls what is already known, asks smart follow-ups, finds **gaps**, and flags **contradictions**. Stores every answer in Hindsight with metadata (person, topic, entity, session, date). |
+| **2. Answer** | 💬 Answerer | The successor asks in plain language. The agent recalls relevant memories by **meaning**, answers **with source attribution** ("Suresh, session 4"), and says **"I don't know"** honestly when memory has no answer — no hallucinations. |
+| **3. Grow** | ✍️ Updater | The successor adds new facts over time. Conflicts with older facts are flagged; newer facts take priority while history is kept. |
+
+### ⭐ Memory ON / OFF toggle
+
+The same question can be answered two ways, side by side:
+
+- **Memory OFF** → plain LLM answer — generic and unhelpful.
+- **Memory ON** → Hindsight-powered answer — specific, accurate, and sourced.
+
+This is the clearest proof of what persistent memory adds.
+
+---
+
+## 🎬 Demo Scenario
+
+- **Company:** A mid-sized pharma company in Hyderabad
+- **Expert:** **Suresh** — Accounts Payable, 12 years, retiring next month
+- **Successor:** **Anjali** — new AP executive
+
+During interview **session 4**, Suresh mentions that vendor **Lakshmi Chemicals** always puts the wrong **HSN code** on its invoices, and he fixes it manually before upload.
+
+**Month 2:** Anjali's Lakshmi Chemicals invoice is rejected. She asks RelayMind:
+
+> *"Why was the Lakshmi Chemicals invoice rejected?"*
+
+RelayMind answers in seconds — explaining the HSN code issue and how to fix it — citing **"Suresh, session 4"**.
+
+---
+
+## 🧩 How Hindsight Memory Is Used
+
+Hindsight is the **core** of RelayMind, not an add-on.
+
+| Operation | Where | Purpose |
+|---|---|---|
+| **Store** | Interviewer, Updater | Every captured fact is saved to a shared team memory bank (e.g. `accounts-team`) with metadata: person, topic, entity, session number, date. |
+| **Recall** | Interviewer, Answerer | Before asking a question, the Interviewer recalls what is already known to avoid repeats and to ask follow-ups. The Answerer recalls memories relevant to the successor's question. |
+| **Reflect** | Interviewer, Answerer | Reasoning over stored memories to detect gaps, contradictions, and to compose sourced answers. |
+
+Because both agents share **one memory bank**, knowledge captured from the expert is instantly available to the successor — and the system keeps improving as more sessions and updates are added.
+
+> A detailed write-up will be added once the memory layer is implemented.
+
+---
+
+## 🏗 Architecture
+
+```mermaid
+flowchart LR
+    subgraph Frontend["Frontend (Streamlit)"]
+        UI1[Interview Mode]
+        UI2[Ask Mode<br/>Memory ON/OFF]
+        UI3[Knowledge Map]
+    end
+
+    subgraph Backend["Backend (FastAPI)"]
+        API[REST API]
+        INT[Interviewer Agent]
+        ANS[Answerer Agent]
+        UPD[Updater Agent]
+        LLM[Groq Client<br/>retry + fallback]
+        MEM[Hindsight Wrapper]
+    end
+
+    HS[(Hindsight<br/>Memory Bank)]
+    GROQ[[Groq LLM API]]
+
+    UI1 & UI2 & UI3 -->|HTTP| API
+    API --> INT & ANS & UPD
+    INT & ANS & UPD --> LLM
+    INT & ANS & UPD --> MEM
+    LLM --> GROQ
+    MEM --> HS
+```
+
+---
+
+## 🛠 Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Memory | **Hindsight** (Vectorize) |
+| LLM | **Groq** — `openai/gpt-oss-120b` (primary), `qwen/qwen3-32b` (fallback) |
+| Agents | Python (LangChain / LangGraph — to be finalized) |
+| Backend | **FastAPI** |
+| Frontend | **Streamlit** |
+| Dev tooling | Band AI desktop, Claude Code |
+
+---
+
+## 📁 Project Structure
+
+```
+RelayMind/
+├── .env.example            # Template for the shared environment file
+├── .gitignore
+├── CLAUDE.md               # Project context for AI coding assistants
+├── README.md
+│
+├── backend/                # API, agents, memory, data, scripts
+│   ├── requirements.txt
+│   ├── app/
+│   │   ├── main.py         # FastAPI entry point
+│   │   ├── config.py       # Loads settings from the root .env
+│   │   ├── memory/
+│   │   │   └── client.py   # Hindsight wrapper (store / recall / reflect)
+│   │   ├── agents/
+│   │   │   ├── interviewer.py
+│   │   │   ├── answerer.py
+│   │   │   └── updater.py
+│   │   └── llm/
+│   │       └── groq_client.py  # Groq calls with retries + model fallback
+│   ├── data/
+│   │   ├── interviews/     # Synthetic interview transcripts (Suresh)
+│   │   └── test_questions.json
+│   ├── scripts/
+│   │   ├── seed_memory.py  # Load transcripts into Hindsight
+│   │   └── evaluate.py     # Run test questions and report accuracy
+│   └── tests/
+│
+└── frontend/               # Streamlit UI (talks to backend over HTTP)
+    ├── requirements.txt
+    ├── app.py              # Streamlit entry point
+    ├── api_client.py       # Single place for all backend calls
+    ├── pages/              # Interview, Ask, Knowledge Map
+    └── components/         # Reusable UI pieces
+```
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Python **3.10+**
+- Git
+- A **Groq** API key — <https://console.groq.com>
+- A **Hindsight** API key and URL — <https://hindsight.vectorize.io>
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/ABINAV5/RelayMind.git
+cd RelayMind
+```
+
+### 2. Configure environment variables
+
+One shared `.env` file at the project root is used by both backend and frontend.
+
+```bash
+# macOS / Linux
+cp .env.example .env
+
+# Windows (PowerShell)
+Copy-Item .env.example .env
+```
+
+Then open `.env` and fill in your keys:
+
+| Variable | Description |
+|---|---|
+| `GROQ_API_KEY` | Your Groq API key |
+| `GROQ_PRIMARY_MODEL` | Main model (default `openai/gpt-oss-120b`) |
+| `GROQ_FALLBACK_MODEL` | Fallback model (default `qwen/qwen3-32b`) |
+| `HINDSIGHT_API_KEY` | Your Hindsight API key |
+| `HINDSIGHT_URL` | Hindsight API URL |
+| `HINDSIGHT_BANK_ID` | Memory bank name (default `accounts-team`) |
+| `BACKEND_HOST` / `BACKEND_PORT` | Where the FastAPI server runs |
+| `BACKEND_URL` | URL the frontend uses to reach the backend |
+
+> ⚠️ **Never commit `.env`.** It is already listed in `.gitignore`.
+
+### 3. Run the backend
+
+```bash
+cd backend
+python -m venv venv
+# Windows: venv\Scripts\activate    |   macOS/Linux: source venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+### 4. Run the frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+python -m venv venv
+# Windows: venv\Scripts\activate    |   macOS/Linux: source venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+> These commands will work once Phase 0 (setup) is complete.
+
+---
+
+## 👥 Team Workflow
+
+We are a team of three. Each person owns a separate area so we rarely touch the same files.
+
+| Member | Area | Folders |
+|---|---|---|
+| **Member A** — Memory & Backend | Hindsight wrapper, Groq client, config, API | `backend/app/memory/`, `backend/app/llm/`, `backend/app/main.py`, `backend/app/config.py` |
+| **Member B** — Agents | Interviewer, Answerer, Updater | `backend/app/agents/` |
+| **Member C** — Frontend & Demo | Streamlit UI, synthetic data, demo | `frontend/`, `backend/data/` |
+
+### Git rules
+
+1. **Never push directly to `main`.** Work on your own branch:
+   ```bash
+   git checkout -b feat/frontend      # or feat/memory, feat/agents
+   ```
+2. Commit small and often, with clear messages.
+3. Open a **Pull Request** into `main`; another teammate reviews it before merging.
+4. Pull the latest `main` before starting new work:
+   ```bash
+   git checkout main && git pull
+   ```
+5. The frontend talks to the backend **only through `frontend/api_client.py`**. Agree on API request/response shapes early so frontend work can use mock data until the backend is ready.
+
+---
+
+## 🗺 Roadmap
+
+| Phase | Description | Status |
+|---|---|---|
+| 0 | Setup — structure, requirements, env, config | 🟡 In progress |
+| 1 | Memory proof — store a fact in Hindsight and recall it with a differently-worded question | ⬜ Not started |
+| 2 | Synthetic data — 5 interview transcripts, planted contradictions, 15–20 test questions | ⬜ Not started |
+| 3 | Answerer agent — sourced answers, "I don't know" fallback, Memory ON/OFF | ⬜ Not started |
+| 4 | Interviewer agent — follow-ups, gap detection, contradiction detection | ⬜ Not started |
+| 5 | Updater — add new facts, flag conflicts | ⬜ Not started |
+| 6 | Frontend — Interview mode, Ask mode, Knowledge map | ⬜ Not started |
+| 7 | Testing & polish — evaluation, edge cases, error handling | ⬜ Not started |
+| 8 | Docs — final README, architecture, demo script and video | ⬜ Not started |
+
+---
+
+## 🌍 Real-World Impact
+
+- **Faster onboarding:** successors get answers in seconds instead of weeks of trial and error.
+- **Lower risk:** critical process knowledge survives resignations and retirements.
+- **Living documentation:** knowledge keeps growing as the successor adds new facts.
+- **Applicable anywhere:** finance, operations, support, IT — any team with tribal knowledge.
+
+---
+
+<p align="center"><i>Built with ❤️ for HackwithHyderabad 4.0 using Hindsight by Vectorize</i></p>
