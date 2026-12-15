@@ -1,0 +1,39 @@
+body, .stApp, input, textarea, button {font-family:"Segoe UI",sans-serif}
+.stMainBlockContainer {max-width:1280px;padding:3.8rem 5% 4rem}
+[data-testid=stHeader] {background:transparent; height:3rem}
+[data-testid=stSidebarUserContent] {padding-top:1.4rem}
+[data-testid=stSidebar] {min-width:16rem;max-width:18rem}
+[data-testid=stSidebar] [data-testid=stPageLink-NavLink] {padding:.8rem 1rem;border-radius:10px}
+[data-testid=stSidebar] a[aria-current=page], [data-testid=stSidebar] a[aria-current=true] {background:#20474e;color:#81efd4}
+[data-testid=stSidebar] hr {margin:12px 0;border-color:#33505b}
+.brand {display:flex;align-items:center;gap:11px;font-size:24px;font-weight:700;letter-spacing:-1px}
+.mark {display:grid;place-items:center;width:38px;height:38px;background:#76e6c7;border-radius:12px}
+.kicker {font-size:11px;font-weight:700;letter-spacing:1.65px;color:#57717d;text-transform:uppercase}
+[data-testid=stSidebar] .kicker {color:#9cb8bf;margin-top:20px}
+h1,h2,h3 {letter-spacing:-.035em}
+h1 {font-size:clamp(30px,3vw,42px);padding:0 0 6px}
+h3 {font-size:20px}
+.hero {background:radial-gradient(ellipse at 85% 110%,#147a73,transparent 62%),linear-gradient(105deg,#102d39,#123c48);position:relative;overflow:hidden;border-radius:22px;padding:clamp(24px,4vw,52px);color:white}
+.hero img {position:absolute;width:56%;height:100%;right:0;top:0}
+.hero strong {display:block;position:relative;font-size:clamp(32px,3.6vw,54px);line-height:1.08;letter-spacing:-.048em;margin:20px 0}
+.hero .kicker,.hero em {color:#89f0cf;font-style:normal}
+.hero small {display:block;position:relative;color:#d3e4e9;max-width:53%;font-size:15px;line-height:1.6}
+[data-testid=stMain] [data-testid=stVerticalBlockBorderWrapper]>div:first-child {border-radius:16px}
+[data-testid=stMain] [data-testid=stVerticalBlock][style*="border:"], [data-testid=stMetric], [data-testid=stExpander] details, [data-testid=stForm] {background:white}
+[data-testid=stMetric] {padding:16px 20px;border:1px solid #dce5e8;border-radius:15px}
+[data-testid=stMetricValue] {font-weight:650;letter-spacing:-1px}
+[data-testid=stMetricLabel] p {color:#546c79}
+.stButton button, .stFormSubmitButton button {min-height:43px;font-weight:600}
+[data-testid=stMain] [data-testid=stPageLink-NavLink] {color:#067267;font-weight:600;padding:5px 0}
+.st-key-memory {background:#e2f7ee;border-radius:16px}
+.st-key-generic {background:#edf1f5;border-radius:16px}
+[data-testid=stMain] [data-testid=stChatMessage] {background:white;border:1px solid #dce6e8}
+@media(max-width:760px){.hero img{opacity:.28;width:100%}.hero small{max-width:100%}.stMainBlockContainer{padding:3.6rem 1rem}.hero .kicker{position:relative}}
+
+.mark b {color:#123640}
+@media(max-width:760px){
+.st-key-stats [data-testid=stHorizontalBlock] {flex-wrap:nowrap;gap:6px}
+.st-key-stats [data-testid=stColumn] {min-width:0!important;width:33%!important}
+.st-key-stats [data-testid=stMetric] {padding:11px;min-height:114px}
+.st-key-stats [data-testid=stMetricLabel] p {font-size:12px;white-space:normal}
+}

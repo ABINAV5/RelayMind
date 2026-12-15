@@ -1,33 +1,42 @@
-"""
-RelayMind — Knowledge Map. Overview of everything captured in memory.
+import streamlit as st
 
-WHAT TO BUILD
--------------
-Data source: api_client.get_knowledge_map()  (one call, cache with
-st.cache_data(ttl=30) and add a "🔄 Refresh" button that clears the cache).
+import api_client as api
 
-1. Header: "🗺️ Knowledge Map — What RelayMind knows"
+heading, controls = st.columns([4, 1], vertical_alignment="center")
+heading.title("Knowledge map")
+if controls.button("Refresh", icon=":material/refresh:"):
+    st.rerun()
+if not st.session_state.demo:
+    st.info("The live map is pending. This preview excludes live interviews, updates and gaps.")
+st.caption("Demo · Based on five sample interviews and notes from this tab. Gaps include demo questions only.")
+data = api.get_knowledge_map()
+if not data["total_facts"]:
+    st.info("No knowledge captured yet. Start an interview.")
+    st.stop()
+for col, (label, count) in zip(st.columns(4), [
+        ("Facts captured", data["total_facts"]), ("Interviews", data["sessions"]),
+        ("Entities", len(data["entities"])), ("Open gaps", len(data["gaps"]))]):
+    col.metric(label, count)
 
-2. Metrics row (st.metric): Total facts | Interview sessions | Entities | Open gaps
-
-3. Topics section:
-   - Bar chart (plotly or st.bar_chart) of fact_count per topic
-     (e.g. Vendor quirks, GST/HSN, Payment runs, Month-end close, Contacts, Systems).
-   - Under it, each topic as an expander listing its entities.
-
-4. Entities table (pandas DataFrame via st.dataframe):
-   columns Name | Type (vendor/system/person/process) | Facts
-   with a type filter (st.multiselect).
-
-5. Knowledge gaps section:
-   - Table of questions the agent could NOT answer (question, asked_by, date).
-   - Caption: "These should be covered in the next interview session."
-   - Button "Use in next interview" is optional / nice-to-have.
-
-6. (Optional, only if time) An entity graph (plotly network or pyvis)
-   linking topics -> entities.
-
-EDGE CASES
-- Empty memory -> friendly empty state: "No knowledge captured yet — start an interview."
-- Backend error -> st.error.
-"""
+left, right = st.columns(2)
+with left.container(border=True):
+    st.subheader("Coverage by topic")
+    st.caption("Expand a topic to see related people, vendors and systems.")
+    peak = max(t["fact_count"] for t in data["topics"])
+    for row in data["topics"]:
+        with st.expander(f"{row['topic']}  ·  {row['fact_count']}"):
+            st.write(" · ".join(row["entities"]))
+        st.progress(row["fact_count"] / peak)
+with right.container(border=True):
+    st.subheader("Entity directory")
+    types = st.multiselect("Filter by type", sorted({r["type"] for r in data["entities"]}),
+                           placeholder="All types", label_visibility="collapsed")
+    st.dataframe([{"Name": r["name"], "Type": r["type"].title(), "Facts": r["fact_count"]}
+                  for r in data["entities"] if not types or r["type"] in types],
+                 hide_index=True, width="stretch", height=395)
+st.subheader("Knowledge gaps")
+if data["gaps"]:
+    st.caption("Cover these questions in the next interview.")
+    st.dataframe(data["gaps"], hide_index=True, width="stretch")
+else:
+    st.caption("No unanswered demo questions yet.")

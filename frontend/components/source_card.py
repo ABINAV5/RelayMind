@@ -1,19 +1,14 @@
-"""
-RelayMind — Source attribution card.
+from datetime import date
 
-WHAT TO BUILD
--------------
-render_sources(sources: list[dict]) -> None
-    Each source dict: {"person": str, "session": int | None, "date": str, "excerpt": str}
-    (session is None for facts added later by the successor via "Add knowledge").
+import streamlit as st
 
-    For each source show a compact card:
-        📎 Suresh · Session 4 · 20 Nov 2026
-    with the excerpt inside an st.expander("View original note").
-    If session is None show "Added by <person>" instead of "Session N".
 
-    If sources is empty, render nothing.
-
-Every answer shown with memory ON must display its sources — this is a
-project rule (trust + judging criteria).
-"""
+def render_sources(sources):
+    for source in sources:
+        n = source["session"]
+        person = source["person"]
+        label = f"{person} · Session {n}" if n is not None else f"Added by {person}"
+        if source.get("date"):
+            label += " · " + date.fromisoformat(source["date"][:10]).strftime("%d %b %Y")
+        with st.expander(label, icon=":material/description:"):
+            st.text(source["excerpt"])

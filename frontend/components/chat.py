@@ -1,14 +1,8 @@
-"""
-RelayMind — Chat component.
+import streamlit as st
 
-WHAT TO BUILD
--------------
-render_chat(messages: list[dict]) -> None
-    Render a list of {"role": "assistant" | "user", "content": str} using
-    st.chat_message. Assistant avatar "🧠", user avatar "👤".
-    Used by pages/1_Interview.py (and optionally pages/2_Ask.py).
 
-Optional helper:
-add_message(state_key: str, role: str, content: str) -> None
-    Append a message to st.session_state[state_key] (create the list if missing).
-"""
+def render_chat(messages):
+    for message in messages:
+        avatar = ":material/person:" if message["role"] == "user" else ":material/hub:"
+        with st.chat_message(message["role"], avatar=avatar):
+            st.write(message["content"])
