@@ -121,9 +121,17 @@ class Memory:
 class MemoryStore:
     """High-level Hindsight operations used by the agents."""
 
-    def __init__(self, settings: Settings | None = None) -> None:
+    def __init__(self, settings: Settings | None = None, bank_id: str | None = None) -> None:
+        """Open a connection to one memory bank.
+
+        Args:
+            settings: App settings (defaults to the loaded ``.env``).
+            bank_id: The team's bank. Each organisation's team has its own bank,
+                which is what keeps one organisation's knowledge invisible to
+                another. Defaults to ``HINDSIGHT_BANK_ID`` (scripts and demo).
+        """
         self.settings = settings or get_settings()
-        self.bank_id = self.settings.hindsight_bank_id
+        self.bank_id = bank_id or self.settings.hindsight_bank_id
         self._client = Hindsight(
             base_url=self.settings.hindsight_url,
             api_key=self.settings.hindsight_api_key,

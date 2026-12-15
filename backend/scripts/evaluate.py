@@ -6,10 +6,13 @@ Mode ``recall`` (Phase 2): checks Hindsight retrieval only, without the LLM.
   For "unknown" questions: how close is the best match? The gap between the
   two groups' semantic scores tells the Answerer where "I don't know" starts.
 
-Mode ``answer`` is added in Phase 3 (full Answerer, end to end).
+Mode ``answer`` (Phase 3): runs the full Answerer (recall + Gemini) end to end.
+  Answerable questions must be answered (known), contain the expected terms
+  and cite the expected session. Unknown questions must get "I don't know".
 
 Run from the backend folder:
     venv\\Scripts\\python -m scripts.evaluate --mode recall
+    venv\\Scripts\\python -m scripts.evaluate --mode answer
 """
 
 from __future__ import annotations
@@ -17,8 +20,11 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import time
 from pathlib import Path
 
+from app.agents.answerer import Answerer
+from app.llm.gemini_client import GeminiClient, LLMError
 from app.memory.client import Memory, MemoryStore
 
 logging.disable(logging.WARNING)
@@ -74,11 +80,56 @@ def evaluate_recall(top_k: int) -> int:
     return 0 if passed == len(questions) else 1
 
 
+def evaluate_answers(delay: float) -> int:
+    """Run every test question through the Answerer and score the result."""
+    questions = json.loads(QUESTIONS_FILE.read_text(encoding="utf-8"))["questions"]
+    passed, times = 0, []
+    print(f"{'ID':<4} {'Category':<13} {'Known':<6} {'Terms':<6} {'Cited':<6} {'Secs':<5} Answer")
+    print("-" * 110)
+    with MemoryStore() as store:
+        answerer = Answerer(GeminiClient(), store, "Accounts Payable", "Deccan Pharma Ltd, Hyderabad")
+        for q in questions:
+            t0 = time.perf_counter()
+            try:
+                r = answerer.answer(q["question"])
+            except LLMError as exc:
+                print(f"{q['id']:<4} ERROR {exc}")
+                continue
+            secs = time.perf_counter() - t0
+            times.append(secs)
+            cited = {s.session for s in r.sources}
+            if q["category"] == "unknown":
+                ok = not r.known
+                marks = ("✅" if ok else "❌", "n/a", "n/a")
+            else:
+                known_ok = r.known
+                terms_ok = all(t.lower() in r.answer.lower() for t in q["must_mention"])
+                cited_ok = any(s in cited for s in q["source_sessions"])
+                ok = known_ok and terms_ok and cited_ok
+                marks = tuple("✅" if x else "❌" for x in (known_ok, terms_ok, cited_ok))
+            passed += ok
+            print(f"{q['id']:<4} {q['category']:<13} {marks[0]:<6} {marks[1]:<6} {marks[2]:<6} "
+                  f"{secs:<5.1f} {r.answer[:70]}")
+            if not ok or q["category"] == "contradiction":
+                print(f"       Q: {q['question']}\n       A: {r.answer}")
+                for s in r.sources:
+                    print(f"       📎 {s.person} · Session {s.session} · {s.date}: {s.excerpt[:70]}")
+            time.sleep(delay)
+    print("-" * 110)
+    avg = sum(times) / len(times) if times else 0
+    print(f"Answer accuracy: {passed}/{len(questions)} ({100 * passed / len(questions):.0f}%). "
+          f"Average time {avg:.1f}s, slowest {max(times, default=0):.1f}s.")
+    return 0 if passed == len(questions) else 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Evaluate RelayMind on the test questions")
-    parser.add_argument("--mode", choices=["recall"], default="recall")
+    parser.add_argument("--mode", choices=["recall", "answer"], default="recall")
     parser.add_argument("--top-k", type=int, default=5)
+    parser.add_argument("--delay", type=float, default=1.0, help="seconds between questions (rate limits)")
     args = parser.parse_args()
+    if args.mode == "answer":
+        return evaluate_answers(args.delay)
     return evaluate_recall(args.top_k)
 
 

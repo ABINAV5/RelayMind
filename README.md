@@ -278,7 +278,7 @@ We are a team of three. Each person owns a separate area so we rarely touch the 
 | 0 | Setup — structure, requirements, env, config | ✅ Done |
 | 1 | Memory proof — store a fact in Hindsight and recall it with a differently-worded question; app database; `/health` | ✅ Done |
 | 2 | Synthetic data — 5 interview transcripts, planted contradictions, 20 test questions, loaded into Hindsight (17/17 recall) | ✅ Done |
-| 3 | Answerer agent — sourced answers, "I don't know" fallback, Memory ON/OFF | ⬜ Not started |
+| 3 | Answerer agent — sourced answers, "I don't know" fallback, Memory ON/OFF (19/20 on the test set) | ✅ Done |
 | 4 | Interviewer agent — follow-ups, gap detection, contradiction detection | ⬜ Not started |
 | 5 | Updater — add new facts, flag conflicts | ⬜ Not started |
 | 6 | Frontend — Interview mode, Ask mode, Knowledge map | ⬜ Not started |

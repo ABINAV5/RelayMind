@@ -14,7 +14,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import health
+from app.api import ask, health
 from app.db.database import SessionLocal, init_db, seed_demo_data
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -42,3 +42,4 @@ app.add_middleware(
 )
 
 app.include_router(health.router)
+app.include_router(ask.router)

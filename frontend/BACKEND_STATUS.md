@@ -5,10 +5,10 @@
 > Frontend developer: check it before starting work. It tells you which
 > endpoints are live and which frontend file to work on next.
 
-**Last updated:** 2026-12-16 · **Backend phase:** Phase 2 done ✅ (Suresh's 5 interviews loaded into memory). Next: Phase 3 (`/ask`).
+**Last updated:** 2026-12-16 · **Backend phase:** Phase 3 done ✅ (`POST /ask` is live). Next: Phase 4 (`/interview/*`).
 
 > ✅ **You can build the whole frontend now.** Use mock mode for every function
-> except `health()`. The API contract in `api_client.py` is fixed; when each
+> except `health()` and `ask()`, which are live. The API contract in `api_client.py` is fixed; when each
 > endpoint goes live you only swap the mock for the real call.
 
 ---
@@ -20,8 +20,8 @@
 | 0 | Setup: folders, config, Gemini client, Hindsight wrapper | ✅ Done |
 | 1 | Memory proven in Hindsight, app database, `GET /health` | ✅ Done |
 | 2 | Synthetic data: 5 Suresh interviews + test questions, loaded into Hindsight | ✅ Done |
-| 3 | Answerer: `POST /ask` (sources, "I don't know", memory ON/OFF) | ⬜ Next |
-| 4 | Interviewer: `/interview/*` (follow-ups, gaps, contradictions) | ⬜ |
+| 3 | Answerer: `POST /ask` (sources, "I don't know", memory ON/OFF). 95% on the 20 test questions | ✅ Done |
+| 4 | Interviewer: `/interview/*` (follow-ups, gaps, contradictions) | ⬜ Next |
 | 5 | Updater: `POST /facts` (conflicts) | ⬜ |
 | 6 | Knowledge map: `GET /knowledge/map` + frontend integration | ⬜ |
 | 7–8 | Testing, polish, deployment, docs | ⬜ |
@@ -32,7 +32,7 @@
 |---|---|---|
 | Saving a fact (interview answer, "Add knowledge") | **2.5–4 s** | Spinner "Saving to memory…", disable the input |
 | Searching memory | 0.5–1.5 s | Small spinner |
-| Full answer (`/ask`, search + Gemini) | expect **3–8 s** | Spinner "Searching Suresh's knowledge…" |
+| Full answer (`/ask`, search + Gemini) | **measured avg 4–5 s, max ~9 s** | Spinner "Searching Suresh's knowledge…" |
 | Side-by-side compare (2 calls) | expect up to ~10 s | Show each column as it arrives if possible |
 
 - Every memory-ON answer comes with at least one **source** (`person`, `session`, `date`).
@@ -58,7 +58,7 @@ Key demo facts: Lakshmi Chemicals wrong HSN 2915 → 2905 (Suresh, session 4, 20
 | 1 | `api_client.py` | Build **mock mode first** (`FRONTEND_MOCK=1`). Every function returns realistic fake data that matches the contract in its docstring. | Only `/health` is live so far; mocks unblock everything else. |
 | 2 | `app.py` | Home page + shared sidebar. **`health()` is live, so use the real backend for it** (see below). | Gives the app its skeleton. |
 | 3 | `components/memory_toggle.py`, `components/source_card.py`, `components/chat.py` | Small reusable pieces. | The pages depend on them. |
-| 4 | `pages/2_Ask.py` | Ask screen with the Memory ON/OFF comparison. | **Most important demo screen.** The backend builds `/ask` next. |
+| 4 | `pages/2_Ask.py` | Ask screen with the Memory ON/OFF comparison. **`/ask` is live: connect it to the real backend.** | **Most important demo screen.** |
 | 5 | `pages/1_Interview.py` | Interview chat. | Backend builds `/interview/*` after `/ask`. |
 | 6 | `pages/3_Knowledge_Map.py` | Overview page. | Lowest priority. |
 
@@ -74,7 +74,7 @@ Legend: ⬜ not started · 🟡 in progress · ✅ live (use the real backend) �
 | Endpoint | `api_client` function | Used by | Status | Notes |
 |---|---|---|---|---|
 | `GET /health` | `health()` | `app.py` sidebar | ✅ ⚠️ | Live. Extra fields added: `memory`, `database`, `errors`. `status` can be `"degraded"`. See the change log. |
-| `POST /ask` | `ask()` | `pages/2_Ask.py` | ⬜ | Next backend target (Phase 3) |
+| `POST /ask` | `ask()` | `pages/2_Ask.py` | ✅ | Live. Exactly the contract in `api_client.py`. Errors: 503 `{"detail": "…"}` when the AI/memory is down, 422 for an empty question. |
 | `POST /facts` | `add_fact()` | `pages/2_Ask.py` | ⬜ | Phase 5 |
 | `POST /interview/start` | `start_interview()` | `pages/1_Interview.py` | ⬜ | Phase 4 |
 | `POST /interview/answer` | `send_answer()` | `pages/1_Interview.py` | ⬜ | Phase 4 |
@@ -101,6 +101,7 @@ API docs: http://127.0.0.1:8000/docs. `BACKEND_URL` in the root `.env` must matc
 
 | Date | Change | Frontend impact |
 |---|---|---|
+| 2026-12-16 | **`POST /ask` is live.** Memory ON: answer + `sources` (person, session, date, excerpt), `known`, `confidence`. Unknown questions return `known: false` with an "I don't know" answer and are logged as knowledge gaps. Memory OFF: generic Gemini answer, `sources: []`, `confidence: "low"`. Errors: **503** with `{"detail": "<friendly message>"}` if Gemini/Hindsight is down or the AI usage limit is reached; **422** if the question is empty or shorter than 3 characters. | Connect `ask()` to the real backend. Show `detail` from a 503 in `st.error`. When `known` is false, show the "I don't know, logged as a knowledge gap" message instead of sources. For side-by-side, call `ask()` twice (`use_memory` false/true). |
 | 2026-12-16 | Phase 2: 5 interview sessions (22 answers) loaded into the `accounts-team` memory bank; sessions 1–5 recorded in the database. | Use `backend/data/` for realistic mocks. Next interview session number is 6. |
 | 2026-12-16 | **`GET /health` is live.** Response: `{"status": "ok" \| "degraded", "memory_bank": "accounts-team", "llm": "ok" \| "error", "memory": "ok" \| "error", "database": "ok" \| "error", "errors": {"memory": "…"}}`. Cached for 30s. | Implement `health()` for real. Sidebar: green "Connected" when `status == "ok"`; amber "Degraded" listing the services in error; red "Backend offline" on connection error. |
 | 2026-12-16 | App database added (users, interview sessions, knowledge gaps, conflicts). Demo users seeded: Suresh (expert), Anjali (successor), Admin. | None yet. Login comes in the deployment phase. |

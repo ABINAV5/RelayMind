@@ -7,11 +7,18 @@ Every LLM call in RelayMind goes through :class:`GeminiClient.generate`, which:
 2. Falls back to the secondary model if the primary keeps failing.
 3. Raises a single :class:`LLMError` with a human-readable message if both
    fail, so API endpoints can return a clean error instead of a traceback.
+
+Quota awareness: when a model reports its quota is exhausted (HTTP 429
+RESOURCE_EXHAUSTED, e.g. the free tier's daily request cap), retrying is
+pointless. The model is put on a cool-down (the "retry in …" time Google
+returns, capped at one hour) and skipped by every call until then, so the
+fallback model answers immediately instead of after several failed retries.
 """
 
 from __future__ import annotations
 
 import logging
+import re
 import time
 
 from google import genai
@@ -24,6 +31,25 @@ logger = logging.getLogger(__name__)
 
 # HTTP status codes worth retrying (rate limit + transient server errors).
 _RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
+_DEFAULT_COOLDOWN = 60.0
+_MAX_COOLDOWN = 3600.0
+
+# Shared by all clients in the process: a quota-exhausted model stays skipped.
+_cooldown_until: dict[str, float] = {}
+
+
+def _quota_cooldown(exc: genai_errors.APIError) -> float | None:
+    """Seconds to skip a model after a quota error, or None if it's not one."""
+    if exc.code != 429:
+        return None
+    message = str(exc)
+    if "RESOURCE_EXHAUSTED" not in message and "quota" not in message.lower():
+        return None
+    match = re.search(r"retry in (?:(\d+)h)?(?:(\d+)m)?([\d.]+)s", message)
+    if not match:
+        return _DEFAULT_COOLDOWN
+    hours, minutes, seconds = (float(g) if g else 0.0 for g in match.groups())
+    return min(hours * 3600 + minutes * 60 + seconds, _MAX_COOLDOWN)
 
 
 class LLMError(RuntimeError):
@@ -83,8 +109,12 @@ class GeminiClient:
             response_mime_type="application/json" if json_output else None,
         )
         last_error: Exception | None = None
+        now = time.monotonic()
+        available = [m for m in self.models if _cooldown_until.get(m, 0.0) <= now]
+        if not available:
+            available = self.models  # everything cooling down: try anyway
 
-        for model in self.models:
+        for model in available:
             for attempt in range(1, self.max_retries + 1):
                 try:
                     response = self._client.models.generate_content(
@@ -96,6 +126,11 @@ class GeminiClient:
                     return text
                 except genai_errors.APIError as exc:
                     last_error = exc
+                    cooldown = _quota_cooldown(exc)
+                    if cooldown is not None:
+                        _cooldown_until[model] = time.monotonic() + cooldown
+                        logger.warning("Gemini %s quota exhausted, skipping it for %.0fs", model, cooldown)
+                        break
                     if exc.code not in _RETRYABLE_STATUS:
                         # Bad request / auth / unknown model: retrying won't help,
                         # move straight to the fallback model.
@@ -114,4 +149,6 @@ class GeminiClient:
 
             logger.warning("Falling back from model %s", model)
 
-        raise LLMError(f"The AI model is unavailable right now. Last error: {last_error}")
+        if isinstance(last_error, genai_errors.APIError) and last_error.code == 429:
+            raise LLMError("The AI service's usage limit has been reached. Please try again later.")
+        raise LLMError("The AI model is unavailable right now. Please try again in a moment.")

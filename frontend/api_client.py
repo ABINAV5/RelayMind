@@ -39,7 +39,7 @@ send_answer(session_id: str, answer: str) -> POST /interview/answer
 end_interview(session_id: str) -> POST /interview/end
     returns {"session_number": int, "facts_stored": int, "summary": str}
 
-ask(question: str, use_memory: bool, asked_by: str = "Anjali") -> POST /ask
+ask(question: str, use_memory: bool, asked_by: str = "Anjali") -> POST /ask   ✅ LIVE
     body {"question": ..., "use_memory": true/false, "asked_by": ...}
     returns {"answer": str,
              "use_memory": bool,
@@ -47,6 +47,7 @@ ask(question: str, use_memory: bool, asked_by: str = "Anjali") -> POST /ask
              "confidence": "high" | "medium" | "low",
              "sources": [ {"person": "Suresh", "session": 4,
                            "date": "2026-11-20", "excerpt": str} ]}
+    errors: 503 {"detail": "<friendly message>"} (AI/memory down), 422 (empty question)
 
 add_fact(text: str, added_by: str = "Anjali") -> POST /facts
     body {"text": ..., "added_by": ...}
