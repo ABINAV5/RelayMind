@@ -123,6 +123,15 @@ def test_conflicting_facts_cite_both_sessions_newest_first() -> None:
     assert [s.session for s in r.sources] == [5, 1]
 
 
+def test_superseded_fact_is_appended_with_its_source() -> None:
+    llm = FakeLLM(decision(answer="It goes on the 7th.", used_facts=[2], superseded_facts=[1]))
+    r = make(llm, [OLD_DATE, NEW_DATE]).answer("When does the ageing report go?")
+    assert r.answer.startswith("It goes on the 7th. Note: this was updated. Earlier, Suresh said:")
+    assert '"The ageing report goes to the CFO on the 5th."' in r.answer
+    assert "(Session 1, 2026-11-03)" in r.answer
+    assert [s.session for s in r.sources] == [5, 1]
+
+
 def test_memory_off_is_plain_llm() -> None:
     mem = FakeMemory([HSN_FACT])
     llm = FakeLLM("Invoices are often rejected for GSTIN or HSN mismatches.")

@@ -123,7 +123,7 @@ flowchart LR
 | Layer | Technology |
 |---|---|
 | Memory | **Hindsight** (Vectorize) |
-| LLM | **OpenAI** — `gpt-5-mini` (primary), `gpt-5-nano` (fallback), set in `.env`. Embeddings are handled inside Hindsight. |
+| LLM | **OpenAI** — `gpt-4o-mini` (primary), `gpt-4o` (fallback), set in `.env`. Embeddings are handled inside Hindsight. |
 | Agents | Python (LangChain / LangGraph — to be finalized) |
 | Backend | **FastAPI** |
 | Frontend | **Streamlit** |
@@ -204,8 +204,8 @@ Then open `.env` and fill in your keys:
 | Variable | Description |
 |---|---|
 | `OPENAI_API_KEY` | Your OpenAI API key |
-| `OPENAI_PRIMARY_MODEL` | Main model (default `gpt-5-mini`) |
-| `OPENAI_FALLBACK_MODEL` | Fallback model (default `gpt-5-nano`) |
+| `OPENAI_PRIMARY_MODEL` | Main model (default `gpt-4o-mini`) |
+| `OPENAI_FALLBACK_MODEL` | Fallback model (default `gpt-4o`) |
 | `HINDSIGHT_API_KEY` | Your Hindsight API key |
 | `HINDSIGHT_URL` | Hindsight API URL |
 | `HINDSIGHT_BANK_ID` | Memory bank name (default `accounts-team`) |
@@ -223,7 +223,7 @@ python -m venv venv
 pip install -r requirements.txt
 python -m scripts.check_connections   # verify OpenAI + Hindsight keys
 python -m scripts.init_db             # create tables + demo users
-python -m scripts.seed_memory --reset # load Suresh's interviews into Hindsight
+python -m scripts.seed_memory --reset # load Suresh's interviews (clean demo state)
 uvicorn app.main:app --reload         # API docs: http://127.0.0.1:8000/docs
 ```
 
@@ -279,7 +279,7 @@ We are a team of three. Each person owns a separate area so we rarely touch the 
 | 1 | Memory proof — store a fact in Hindsight and recall it with a differently-worded question; app database; `/health` | ✅ Done |
 | 2 | Synthetic data — 5 interview transcripts, planted contradictions, 20 test questions, loaded into Hindsight (17/17 recall) | ✅ Done |
 | 3 | Answerer agent — sourced answers, "I don't know" fallback, Memory ON/OFF (19/20 on the test set) | ✅ Done |
-| 4 | Interviewer agent — follow-ups, gap detection, contradiction detection | ⬜ Not started |
+| 4 | Interviewer agent — follow-ups, gap detection, contradiction detection, closes successor's knowledge gaps | ✅ Done |
 | 5 | Updater — add new facts, flag conflicts | ⬜ Not started |
 | 6 | Frontend — Interview mode, Ask mode, Knowledge map | ⬜ Not started |
 | 7 | Testing & polish — evaluation, edge cases, error handling | ⬜ Not started |

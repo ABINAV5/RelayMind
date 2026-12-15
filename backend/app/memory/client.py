@@ -177,6 +177,7 @@ class MemoryStore:
         context: str | None = None,
         document_id: str | None = None,
         timestamp: datetime | None = None,
+        wait: bool = True,
     ) -> None:
         """Store a piece of knowledge in Hindsight.
 
@@ -189,6 +190,9 @@ class MemoryStore:
             context: Short description, e.g. "AP handover interview, session 4".
             document_id: Optional id; re-using it replaces the previous version.
             timestamp: When the fact was stated (defaults to now).
+            wait: If False, return as soon as Hindsight has queued the text
+                (``retain_async``); extraction finishes in the background a few
+                seconds later. Used by the live interview to keep turns fast.
         """
         try:
             self._client.retain(
@@ -199,6 +203,7 @@ class MemoryStore:
                 document_id=document_id,
                 metadata=source.to_metadata(),
                 tags=source.to_tags(),
+                retain_async=not wait,
             )
         except Exception as exc:
             raise MemoryError_(_describe(exc, "Could not save to memory")) from exc
@@ -239,6 +244,32 @@ class MemoryStore:
             raise MemoryError_(_describe(exc, "Could not search memory")) from exc
 
         return [self._to_memory(r) for r in (response.results or [])]
+
+    # ----------------------------------------------------------------- list
+    def list_facts(self, page_size: int = 500) -> list[Memory]:
+        """Every citable fact in the bank (no search; used for topic coverage).
+
+        Returns an empty list if the bank does not exist yet.
+        """
+        facts: list[Memory] = []
+        offset = 0
+        try:
+            while True:
+                page = self._client.list_memories(self.bank_id, limit=page_size, offset=offset)
+                for item in page.items or []:
+                    if item.fact_type in CITABLE_TYPES and (item.state or "valid") == "valid":
+                        facts.append(Memory(
+                            id=item.id, text=item.text, type=item.fact_type,
+                            metadata=dict(item.metadata or {}), tags=list(item.tags or []),
+                            entities=[str(e) for e in (item.entities or [])],
+                        ))
+                offset += page_size
+                if offset >= (page.total or 0):
+                    return facts
+        except Exception as exc:
+            if _status(exc) == 404:
+                return []
+            raise MemoryError_(_describe(exc, "Could not list memories")) from exc
 
     # ------------------------------------------------------------- reflect
     def reflect(self, query: str, context: str | None = None, budget: str = "low") -> str:

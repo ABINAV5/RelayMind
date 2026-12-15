@@ -11,7 +11,8 @@ Interviewer continues with session 6.
 Run from the backend folder:
     venv\\Scripts\\python -m scripts.seed_memory            # load all sessions
     venv\\Scripts\\python -m scripts.seed_memory --dry-run  # show what would be stored
-    venv\\Scripts\\python -m scripts.seed_memory --reset    # delete the bank first (clean demo)
+    venv\\Scripts\\python -m scripts.seed_memory --reset    # clean demo: wipe the bank AND live app
+                                                         # data (interviews, gaps, conflicts) first
 """
 
 from __future__ import annotations
@@ -26,7 +27,15 @@ from pathlib import Path
 from sqlalchemy import select
 
 from app.db.database import SessionLocal, init_db, seed_demo_data
-from app.db.models import InterviewSession, Role, SessionStatus, User
+from app.db.models import (
+    Conflict,
+    InterviewSession,
+    InterviewTurn,
+    KnowledgeGap,
+    Role,
+    SessionStatus,
+    User,
+)
 from app.memory.client import FactSource, MemoryError_, MemoryStore
 
 logging.disable(logging.WARNING)
@@ -62,6 +71,16 @@ def record_session(db, session: dict, team_id: str, expert_id: str) -> None:
     row.ended_at = started + timedelta(minutes=session.get("duration_minutes", 30))
 
 
+def reset_app_data(db, team_id: str) -> None:
+    """Remove everything created by live use (interviews, gaps, conflicts) for a clean demo."""
+    session_ids = select(InterviewSession.id).where(InterviewSession.team_id == team_id)
+    db.query(InterviewTurn).filter(InterviewTurn.session_id.in_(session_ids)).delete(synchronize_session=False)
+    db.query(InterviewSession).filter(InterviewSession.team_id == team_id).delete(synchronize_session=False)
+    db.query(KnowledgeGap).filter(KnowledgeGap.team_id == team_id).delete(synchronize_session=False)
+    db.query(Conflict).filter(Conflict.team_id == team_id).delete(synchronize_session=False)
+    db.commit()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dry-run", action="store_true", help="print what would be stored")
@@ -87,6 +106,8 @@ def main() -> int:
 
         try:
             if args.reset:
+                print("Clearing live interviews, knowledge gaps and conflicts (--reset) ...")
+                reset_app_data(db, team.id)
                 print("Deleting existing bank (--reset) ...")
                 try:
                     store.delete_bank()

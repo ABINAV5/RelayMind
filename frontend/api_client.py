@@ -24,19 +24,23 @@ health() -> GET /health                                  ✅ LIVE
              "database": "ok" | "error",
              "errors": {"<service>": "<message>"}}   # empty when all ok
 
-start_interview(expert: str) -> POST /interview/start   body {"expert": "Suresh"}
+start_interview(expert: str) -> POST /interview/start   body {"expert": "Suresh"}   ✅ LIVE
     returns {"session_id": str, "session_number": int,
              "question": str,                 # first question from the agent
-             "covered_topics": [str], "gap_topics": [str]}
+             "covered_topics": [str], "gap_topics": [str],
+             "open_gaps": [str],              # Anjali's unanswered questions to cover
+             "resumed": bool}                 # true = unfinished session continued
 
-send_answer(session_id: str, answer: str) -> POST /interview/answer
+send_answer(session_id: str, answer: str) -> POST /interview/answer   ✅ LIVE
     body {"session_id": ..., "answer": ...}
     returns {"next_question": str,
              "stored_facts": [str],           # facts extracted & saved to memory
              "contradictions": [ {"old": str, "new": str, "old_source": str} ],
-             "gap_topics": [str]}
+             "gap_topics": [str],
+             "resolved_gaps": [str]}          # open questions this answer just answered
+    errors: 404 unknown session, 409 session already ended, 503 AI/memory down
 
-end_interview(session_id: str) -> POST /interview/end
+end_interview(session_id: str) -> POST /interview/end   ✅ LIVE
     returns {"session_number": int, "facts_stored": int, "summary": str}
 
 ask(question: str, use_memory: bool, asked_by: str = "Anjali") -> POST /ask   ✅ LIVE

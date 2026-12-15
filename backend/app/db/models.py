@@ -8,6 +8,7 @@ only hold exact, structured app records:
 - interview_sessions: session numbering for the Interviewer ("Session 4")
 - knowledge_gaps: questions the Answerer could not answer ("I don't know")
 - conflicts: old fact vs new fact, shown as alerts in the UI
+- interview_turns: the transcript of live interview sessions (resume + summary)
 
 Why not Hindsight for these? Hindsight runs LLM extraction on everything it
 stores and searches by meaning; these records need exact lookups, unique
@@ -141,3 +142,25 @@ class Conflict(Base):
     new_source: Mapped[str] = mapped_column(String(200))
     resolution: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class InterviewTurn(Base):
+    """One question/answer exchange in a live interview session.
+
+    This is the session transcript (app record). The knowledge in each answer
+    is stored in Hindsight; this table lets a session resume and be summarised.
+    """
+
+    __tablename__ = "interview_turns"
+    __table_args__ = (UniqueConstraint("session_id", "turn_number"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    session_id: Mapped[str] = mapped_column(ForeignKey("interview_sessions.id"))
+    turn_number: Mapped[int] = mapped_column(Integer)
+    question: Mapped[str] = mapped_column(Text)
+    answer: Mapped[str | None] = mapped_column(Text)
+    topic: Mapped[str | None] = mapped_column(String(50))
+    entity: Mapped[str | None] = mapped_column(String(200))
+    facts_extracted: Mapped[int] = mapped_column(Integer, default=0)
+    asked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

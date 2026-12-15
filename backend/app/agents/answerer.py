@@ -82,18 +82,25 @@ Rules:
    Facts on a related but different topic are NOT an answer. But when several facts TOGETHER
    answer the question (e.g. one says who is prioritised, another says why), combine them:
    that counts as known.
-3. If facts disagree, trust the one with the most recent date, and briefly mention the older
-   version (e.g. "Earlier, in session 1, Suresh said the 5th.").
+3. BEFORE answering, compare the relevant facts. If two facts give DIFFERENT values for the
+   same thing (a date, amount, limit, code, contact...), the most recent date wins: answer with
+   the newer value only, and put the number of each OLDER conflicting fact in
+   "superseded_facts". Example: [1] (2026-11-27) "report due on the 7th" and [2] (2026-11-03)
+   "report due by the 5th" -> superseded_facts: [2], answer says the 7th. Do not mention the
+   older value in "answer"; it is added automatically.
 4. Be practical and concise (1-4 sentences). Address the user as "you".
    Always give (a) the cause or rule with its exact values (codes, amounts, dates, names,
    extensions) and (b) what the user should DO, whenever the facts say it.
-   Prefer the most specific facts over general ones.
+   Prefer the most specific facts over general ones. For "what do I need to do" questions,
+   include every relevant step from the facts. Never write fact numbers like "(Fact 2)" in
+   the answer text.
 5. "used_facts" lists the numbers of EVERY fact your answer relies on.
 6. confidence: "high" = facts state the answer directly; "medium" = answer needs combining
    facts; "low" = facts only partly address the question.
 
 Return only JSON:
-{{"known": true|false, "answer": "...", "used_facts": [1, 2], "confidence": "high"|"medium"|"low"}}"""
+{{"superseded_facts": [], "known": true|false, "answer": "...", "used_facts": [1],
+  "confidence": "high"|"medium"|"low"}}"""
 
 GENERIC_SYSTEM = """You are a general-purpose AI assistant with no access to any company's internal
 information. Answer briefly (2-4 sentences) using general knowledge only."""
@@ -133,8 +140,17 @@ class Answerer:
         if not decision["known"] or not used or decision["confidence"] == "low":
             return self._unknown()
 
+        # Surface changed facts deterministically: newest answer + the older version,
+        # both cited (the "history is kept, newer wins" rule).
+        superseded = [facts[i - 1] for i in decision["superseded_facts"]
+                      if 1 <= i <= len(facts) and facts[i - 1] not in used]
+        answer_text = decision["answer"].strip()
+        if superseded:
+            answer_text = f"{answer_text} {_superseded_note(superseded)}"
+            used = used + superseded
+
         return AnswerResult(
-            answer=decision["answer"].strip(),
+            answer=answer_text,
             use_memory=True,
             known=True,
             confidence=decision["confidence"],
@@ -194,19 +210,39 @@ def _parse_decision(raw: str) -> dict:
     if not isinstance(data, dict) or "known" not in data:
         raise ValueError("missing 'known'")
 
-    used: list[int] = []
-    for item in data.get("used_facts") or []:
-        try:
-            used.append(int(str(item).strip("[] ")))
-        except ValueError:
-            continue  # ignore anything that isn't a fact number
     confidence = data.get("confidence", "low")
     return {
         "known": bool(data["known"]),
         "answer": str(data.get("answer") or ""),
-        "used_facts": used,
+        "used_facts": _fact_numbers(data.get("used_facts")),
+        "superseded_facts": _fact_numbers(data.get("superseded_facts")),
         "confidence": confidence if confidence in ("high", "medium", "low") else "low",
     }
+
+
+def _fact_numbers(items: object) -> list[int]:
+    """Parse a list of fact numbers, ignoring anything that isn't one."""
+    numbers: list[int] = []
+    for item in items if isinstance(items, list) else []:
+        try:
+            numbers.append(int(str(item).strip("[] ")))
+        except ValueError:
+            continue
+    return numbers
+
+
+def _superseded_note(old: list[Memory]) -> str:
+    """'Note: earlier, Suresh said … (Session 1, 2026-11-03).' for each older fact."""
+    notes = []
+    for m in old:
+        where = ", ".join(p for p in (
+            f"Session {m.metadata['session']}" if m.metadata.get("session") else "",
+            m.metadata.get("date", ""),
+        ) if p)
+        person = m.metadata.get("person", "a colleague")
+        notes.append(f"Note: this was updated. Earlier, {person} said: "
+                     f"\"{clean_fact_text(m.text)}\"" + (f" ({where})." if where else "."))
+    return " ".join(notes)
 
 
 def _sources(memories: list[Memory]) -> list[Source]:

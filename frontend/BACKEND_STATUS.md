@@ -5,10 +5,11 @@
 > Frontend developer: check it before starting work. It tells you which
 > endpoints are live and which frontend file to work on next.
 
-**Last updated:** 2026-12-16 · **Backend phase:** Phase 3 done ✅ (`POST /ask` is live). Next: Phase 4 (`/interview/*`).
+**Last updated:** 2026-12-16 · **Backend phase:** Phase 4 done ✅ (`/interview/*` is live). Next: Phase 5 (`POST /facts`).
 
 > ✅ **You can build the whole frontend now.** Use mock mode for every function
-> except `health()` and `ask()`, which are live. The API contract in `api_client.py` is fixed; when each
+> except `add_fact()` and `get_knowledge_map()`. `health()`, `ask()` and the three
+> interview functions are live. The API contract in `api_client.py` is fixed; when each
 > endpoint goes live you only swap the mock for the real call.
 
 ---
@@ -21,8 +22,8 @@
 | 1 | Memory proven in Hindsight, app database, `GET /health` | ✅ Done |
 | 2 | Synthetic data: 5 Suresh interviews + test questions, loaded into Hindsight | ✅ Done |
 | 3 | Answerer: `POST /ask` (sources, "I don't know", memory ON/OFF). 95% on the 20 test questions | ✅ Done |
-| 4 | Interviewer: `/interview/*` (follow-ups, gaps, contradictions) | ⬜ Next |
-| 5 | Updater: `POST /facts` (conflicts) | ⬜ |
+| 4 | Interviewer: `/interview/*` (follow-ups, gaps, contradictions) | ✅ Done |
+| 5 | Updater: `POST /facts` (conflicts) | ⬜ Next |
 | 6 | Knowledge map: `GET /knowledge/map` + frontend integration | ⬜ |
 | 7–8 | Testing, polish, deployment, docs | ⬜ |
 
@@ -30,9 +31,9 @@
 
 | Action | Measured time | UI needed |
 |---|---|---|
-| Saving a fact (interview answer, "Add knowledge") | **2.5–4 s** | Spinner "Saving to memory…", disable the input |
+| Interview turn (`/interview/answer`) | **measured 3–5 s** (memory is saved in the background) | Spinner "Saving to memory…", disable the input |
 | Searching memory | 0.5–1.5 s | Small spinner |
-| Full answer (`/ask`, search + LLM) | **measured avg 4–5 s, max ~9 s** (re-measure after the OpenAI switch) | Spinner "Searching Suresh's knowledge…" |
+| Full answer (`/ask`, search + LLM) | **measured avg ~3 s, max ~4.5 s** (OpenAI gpt-4o-mini) | Spinner "Searching Suresh's knowledge…" |
 | Side-by-side compare (2 calls) | expect up to ~10 s | Show each column as it arrives if possible |
 
 - Every memory-ON answer comes with at least one **source** (`person`, `session`, `date`).
@@ -59,7 +60,7 @@ Key demo facts: Lakshmi Chemicals wrong HSN 2915 → 2905 (Suresh, session 4, 20
 | 2 | `app.py` | Home page + shared sidebar. **`health()` is live, so use the real backend for it** (see below). | Gives the app its skeleton. |
 | 3 | `components/memory_toggle.py`, `components/source_card.py`, `components/chat.py` | Small reusable pieces. | The pages depend on them. |
 | 4 | `pages/2_Ask.py` | Ask screen with the Memory ON/OFF comparison. **`/ask` is live: connect it to the real backend.** | **Most important demo screen.** |
-| 5 | `pages/1_Interview.py` | Interview chat. | Backend builds `/interview/*` after `/ask`. |
+| 5 | `pages/1_Interview.py` | Interview chat. **`/interview/*` is live: connect it to the real backend.** | Second demo screen. |
 | 6 | `pages/3_Knowledge_Map.py` | Overview page. | Lowest priority. |
 
 When an endpoint below turns ✅, switch that function in `api_client.py`
@@ -76,9 +77,9 @@ Legend: ⬜ not started · 🟡 in progress · ✅ live (use the real backend) �
 | `GET /health` | `health()` | `app.py` sidebar | ✅ ⚠️ | Live. Extra fields added: `memory`, `database`, `errors`. `status` can be `"degraded"`. See the change log. |
 | `POST /ask` | `ask()` | `pages/2_Ask.py` | ✅ | Live. Exactly the contract in `api_client.py`. Errors: 503 `{"detail": "…"}` when the AI/memory is down, 422 for an empty question. |
 | `POST /facts` | `add_fact()` | `pages/2_Ask.py` | ⬜ | Phase 5 |
-| `POST /interview/start` | `start_interview()` | `pages/1_Interview.py` | ⬜ | Phase 4 |
-| `POST /interview/answer` | `send_answer()` | `pages/1_Interview.py` | ⬜ | Phase 4 |
-| `POST /interview/end` | `end_interview()` | `pages/1_Interview.py` | ⬜ | Phase 4 |
+| `POST /interview/start` | `start_interview()` | `pages/1_Interview.py` | ✅ ⚠️ | Live. Extra fields added, see the change log. |
+| `POST /interview/answer` | `send_answer()` | `pages/1_Interview.py` | ✅ ⚠️ | Live. Extra fields added, see the change log. |
+| `POST /interview/end` | `end_interview()` | `pages/1_Interview.py` | ✅ ⚠️ | Live. Extra fields added, see the change log. |
 | `GET /knowledge/map` | `get_knowledge_map()` | `pages/3_Knowledge_Map.py`, `app.py` | ⬜ | Phase 6 |
 
 The request/response shapes are defined in the docstring of `api_client.py`.
@@ -101,6 +102,8 @@ API docs: http://127.0.0.1:8000/docs. `BACKEND_URL` in the root `.env` must matc
 
 | Date | Change | Frontend impact |
 |---|---|---|
+| 2026-12-16 | **`/interview/start`, `/interview/answer`, `/interview/end` are live.** Contract as in `api_client.py`, plus extra fields: start returns `open_gaps` (Anjali's unanswered questions the interview will cover) and `resumed` (true if an unfinished session was continued, same `session_id`, pending question re-sent); answer returns `resolved_gaps` (open questions this answer just answered). Errors: **404** unknown session or expert, **409** session already ended, **503** AI/memory down (`detail` message). | Connect the Interview page. Show `open_gaps` as "Anjali is waiting on: …" in the session panel and tick them off from `resolved_gaps` (🎉 toast). Show each contradiction as a warning box: *Earlier: `old` (`old_source`) · Now: `new`*. If `resumed`, show "Continuing session N". |
+| 2026-12-16 | `/ask` now shows changed facts: when a fact was updated, the answer ends with "Note: this was updated. Earlier, Suresh said: "…" (Session 1, date)." and both sessions appear in `sources` (newest first). Average answer time ~3 s. | No code change. Your source cards already show both. |
 | 2026-12-16 | LLM switched from Google Gemini to **OpenAI**. | None. The API contract is unchanged. |
 | 2026-12-16 | **`POST /ask` is live.** Memory ON: answer + `sources` (person, session, date, excerpt), `known`, `confidence`. Unknown questions return `known: false` with an "I don't know" answer and are logged as knowledge gaps. Memory OFF: generic LLM answer, `sources: []`, `confidence: "low"`. Errors: **503** with `{"detail": "<friendly message>"}` if the LLM/Hindsight is down or the AI usage limit is reached; **422** if the question is empty or shorter than 3 characters. | Connect `ask()` to the real backend. Show `detail` from a 503 in `st.error`. When `known` is false, show the "I don't know, logged as a knowledge gap" message instead of sources. For side-by-side, call `ask()` twice (`use_memory` false/true). |
 | 2026-12-16 | Phase 2: 5 interview sessions (22 answers) loaded into the `accounts-team` memory bank; sessions 1–5 recorded in the database. | Use `backend/data/` for realistic mocks. Next interview session number is 6. |
