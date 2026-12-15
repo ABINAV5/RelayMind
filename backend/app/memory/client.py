@@ -8,6 +8,16 @@ Design:
   filter server-side (Hindsight filters on tags, not on metadata).
 - All SDK errors are converted to :class:`MemoryError_` with a clear message.
 
+Findings from the Phase 1 checks (see scripts/memory_checks.py) that shape this API:
+- ``observation`` memories (Hindsight's consolidated summaries) carry NO metadata,
+  while ``world``/``experience`` facts keep ours. Recall therefore defaults to
+  ``CITABLE_TYPES`` so every result can be cited ("Suresh · Session 4").
+- ``scores.final`` is rank-based (top result is always 1.0, even for an unrelated
+  question), so it can't decide "I don't know". ``scores.semantic`` is an absolute
+  similarity (~0.75+ related, <=0.55 unrelated in our tests) and is exposed as
+  ``Memory.semantic`` for a first relevance filter; the Answerer still asks the
+  LLM whether the facts actually answer the question.
+
 SDK reference: https://hindsight.ai/oss/sdks/python
 """
 
@@ -25,6 +35,9 @@ from hindsight_client_api.exceptions import ApiException
 from app.config import Settings, get_settings
 
 logger = logging.getLogger(__name__)
+
+# Memory types that keep our metadata and can therefore be cited.
+CITABLE_TYPES = ["world", "experience"]
 
 
 class MemoryError_(RuntimeError):
@@ -91,7 +104,8 @@ class Memory:
     metadata: dict[str, str] = field(default_factory=dict)
     tags: list[str] = field(default_factory=list)
     entities: list[str] = field(default_factory=list)
-    score: float | None = None
+    score: float | None = None  # rank-based, relative within one query
+    semantic: float | None = None  # absolute semantic similarity (0..1)
 
     @property
     def source_label(self) -> str:
@@ -135,6 +149,18 @@ class MemoryStore:
                 return
             raise MemoryError_(_describe(exc, f"Could not create memory bank '{self.bank_id}'")) from exc
 
+    def ping(self) -> None:
+        """Check the server is reachable and the key can use the memory API.
+
+        A missing bank (404) still counts as healthy: it is created on first use.
+        """
+        try:
+            self._client.list_memories(self.bank_id, limit=1)
+        except Exception as exc:
+            if _status(exc) == 404:
+                return
+            raise MemoryError_(_describe(exc, "Memory check failed")) from exc
+
     # ---------------------------------------------------------------- store
     def store_fact(
         self,
@@ -176,8 +202,17 @@ class MemoryStore:
         tags: list[str] | None = None,
         max_tokens: int = 2048,
         budget: str = "mid",
+        types: list[str] | None = CITABLE_TYPES,
     ) -> list[Memory]:
         """Find memories relevant to ``query`` by meaning (not keywords).
+
+        Args:
+            query: Natural-language question.
+            tags: Only return memories with these tags (e.g. ``["entity:lakshmi chemicals"]``).
+            max_tokens: Upper bound on returned memory text.
+            budget: Search effort: ``low`` | ``mid`` | ``high``.
+            types: Memory types to include. Defaults to citable facts only;
+                pass ``None`` to also get consolidated observations.
 
         Returns an empty list if the bank does not exist yet.
         """
@@ -188,6 +223,7 @@ class MemoryStore:
                 max_tokens=max_tokens,
                 budget=budget,
                 tags=tags,
+                types=types,
             )
         except Exception as exc:
             if _status(exc) == 404:  # bank not created yet -> nothing remembered
@@ -231,9 +267,8 @@ class MemoryStore:
     @staticmethod
     def _to_memory(result: Any) -> Memory:
         scores = getattr(result, "scores", None)
-        final = getattr(scores, "final", None) if scores is not None else None
-        if final is None and isinstance(scores, dict):
-            final = scores.get("final")
+        final = getattr(scores, "final", None)
+        semantic = getattr(scores, "semantic", None)
         return Memory(
             id=result.id,
             text=result.text,
@@ -242,4 +277,5 @@ class MemoryStore:
             tags=list(result.tags or []),
             entities=list(result.entities or []),
             score=final,
+            semantic=semantic,
         )

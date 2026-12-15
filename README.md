@@ -221,8 +221,12 @@ cd backend
 python -m venv venv
 # Windows: venv\Scripts\activate    |   macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload
+python -m scripts.check_connections   # verify Gemini + Hindsight keys
+python -m scripts.init_db             # create tables + demo users
+uvicorn app.main:app --reload         # API docs: http://127.0.0.1:8000/docs
 ```
+
+Run the tests with `python -m pytest` (no real API calls are made).
 
 ### 4. Run the frontend
 
@@ -270,8 +274,8 @@ We are a team of three. Each person owns a separate area so we rarely touch the 
 
 | Phase | Description | Status |
 |---|---|---|
-| 0 | Setup — structure, requirements, env, config | 🟡 In progress |
-| 1 | Memory proof — store a fact in Hindsight and recall it with a differently-worded question | ⬜ Not started |
+| 0 | Setup — structure, requirements, env, config | ✅ Done |
+| 1 | Memory proof — store a fact in Hindsight and recall it with a differently-worded question; app database; `/health` | ✅ Done |
 | 2 | Synthetic data — 5 interview transcripts, planted contradictions, 15–20 test questions | ⬜ Not started |
 | 3 | Answerer agent — sourced answers, "I don't know" fallback, Memory ON/OFF | ⬜ Not started |
 | 4 | Interviewer agent — follow-ups, gap detection, contradiction detection | ⬜ Not started |

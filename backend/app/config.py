@@ -16,6 +16,7 @@ from dotenv import load_dotenv
 
 # backend/app/config.py -> parents[2] is the repository root.
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+BACKEND_DIR = PROJECT_ROOT / "backend"
 ENV_FILE = PROJECT_ROOT / ".env"
 
 
@@ -35,6 +36,7 @@ class Settings:
     hindsight_bank_id: str
     backend_host: str
     backend_port: int
+    database_url: str
 
 
 def _require(name: str) -> str:
@@ -46,6 +48,16 @@ def _require(name: str) -> str:
             f"(see .env.example)."
         )
     return value
+
+
+def _resolve_database_url(url: str) -> str:
+    """Make a relative SQLite path relative to backend/, not the current directory."""
+    prefix = "sqlite:///"
+    if url.startswith(prefix) and not url.startswith(prefix + "/"):
+        relative = url[len(prefix):]
+        if relative and relative != ":memory:" and not Path(relative).is_absolute():
+            return prefix + (BACKEND_DIR / relative).resolve().as_posix()
+    return url
 
 
 @lru_cache(maxsize=1)
@@ -61,4 +73,7 @@ def get_settings() -> Settings:
         hindsight_bank_id=os.getenv("HINDSIGHT_BANK_ID", "accounts-team"),
         backend_host=os.getenv("BACKEND_HOST", "127.0.0.1"),
         backend_port=int(os.getenv("BACKEND_PORT", "8000")),
+        database_url=_resolve_database_url(
+            os.getenv("DATABASE_URL", "sqlite:///./relaymind.db")
+        ),
     )

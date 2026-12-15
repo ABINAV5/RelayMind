@@ -45,6 +45,17 @@ class GeminiClient:
         self.base_delay = base_delay
         self._client = genai.Client(api_key=self.settings.gemini_api_key)
 
+    def ping(self) -> None:
+        """Cheap reachability check (model metadata lookup, no tokens used).
+
+        Raises:
+            LLMError: If the key is invalid or the primary model is unavailable.
+        """
+        try:
+            self._client.models.get(model=self.models[0])
+        except Exception as exc:
+            raise LLMError(f"Gemini unreachable: {exc}") from exc
+
     def generate(
         self,
         prompt: str,

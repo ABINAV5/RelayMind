@@ -18,8 +18,11 @@ GENERAL RULES
 
 API CONTRACT (backend will implement exactly these — JSON in/out)
 -----------------------------------------------------------------
-health() -> GET /health
-    returns {"status": "ok", "memory_bank": "accounts-team", "llm": "ok"}
+health() -> GET /health                                  ✅ LIVE
+    returns {"status": "ok" | "degraded", "memory_bank": "accounts-team",
+             "llm": "ok" | "error", "memory": "ok" | "error",
+             "database": "ok" | "error",
+             "errors": {"<service>": "<message>"}}   # empty when all ok
 
 start_interview(expert: str) -> POST /interview/start   body {"expert": "Suresh"}
     returns {"session_id": str, "session_number": int,

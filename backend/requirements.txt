@@ -3,6 +3,10 @@ fastapi>=0.115
 uvicorn[standard]>=0.30
 pydantic>=2.7
 python-dotenv>=1.0
-hindsight-client        # Hindsight memory SDK (https://hindsight.ai/oss/sdks/python)
+hindsight-client>=1.3   # Hindsight memory SDK (https://hindsight.ai/oss/sdks/python)
 google-genai>=1.0       # Google Gemini SDK
+sqlalchemy>=2.0         # App database (SQLite locally, Supabase Postgres when deployed)
+psycopg[binary]>=3.2    # Postgres driver for Supabase
+# --- dev / test ---
 pytest>=8.0
+httpx>=0.27             # needed by FastAPI's TestClient
