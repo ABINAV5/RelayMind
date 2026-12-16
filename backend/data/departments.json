@@ -1,0 +1,413 @@
+{
+  "_about": "Department types an admin can choose when registering an organisation. Each topic: slug (Hindsight tag topic:<slug>), label, hint (what 'covered' means, for the Interviewer), ask (an example question shown to successors as a suggestion).",
+  "departments": [
+    {
+      "slug": "accounts-payable", "label": "Accounts Payable", "category": "Finance",
+      "description": "Vendor invoices, payments, GST/TDS compliance and month-end close.",
+      "topics": [
+        ["vendor-quirks", "Vendor quirks", "habits/problems of specific vendors and how to handle them", "Which vendors have recurring invoice problems, and how do I handle them?"],
+        ["approvals", "Approval matrix", "who approves which invoice values", "Who needs to approve an invoice, by amount?"],
+        ["payments", "Payment runs", "payment schedule, bank upload, advances", "When is the payment run and what is the bank cut-off?"],
+        ["month-end", "Month-end calendar", "fixed monthly deadlines and reports", "What are the fixed monthly deadlines I must not miss?"],
+        ["three-way-match", "Three-way match", "PO / GRN / invoice checks and tolerances", "How do I do the three-way match, and what tolerance is allowed?"],
+        ["gst-hsn", "GST & HSN codes", "HSN code issues and GST rates on invoices", "Which invoices commonly have wrong HSN codes?"],
+        ["gst-einvoice", "E-invoicing", "IRN / QR code checks", "Which vendors must send e-invoices, and how do I check them?"],
+        ["gst-reconciliation", "GSTR-2B reconciliation", "matching books with GSTR-2B, ITC holds", "What do I do when an invoice is missing from GSTR-2B?"],
+        ["tds", "TDS", "TDS sections, rates, deposit dates", "Which TDS sections apply most often, and when is TDS deposited?"],
+        ["msme", "MSME vendors", "45-day payment rule, 43B(h)", "Which vendors must be paid first, and why?"],
+        ["contacts", "Key contacts", "who to call internally and at vendors", "Who do I contact for approvals, IT issues and vendor billing?"],
+        ["vendor-master", "Vendor master changes", "bank detail changes, fraud checks, new vendors", "How do I safely change a vendor's bank details?"],
+        ["corrections", "Corrections & credit notes", "reversing wrong postings, credit/debit notes", "How do I reverse a wrongly posted invoice?"],
+        ["escalation", "Escalations & outages", "what to do when systems or portals fail", "What do I do if the bank or GST portal is down?"],
+        ["year-end", "Year-end closing", "March closing, accruals, audit confirmations", "What do I need to do at financial year-end?"],
+        ["imports-customs", "Imports & customs duty", "import invoices, customs duty, forex payments", "How do I process import duty payments at customs?"],
+        ["employee-expenses", "Employee expense claims", "travel/expense reimbursements and petty cash", "How are employee expense claims processed?"],
+        ["audit", "Audits", "statutory/internal audit requests and evidence", "What do auditors usually ask AP for?"]
+      ]
+    },
+    {
+      "slug": "accounts-receivable", "label": "Accounts Receivable & Collections", "category": "Finance",
+      "description": "Customer invoicing, collections, credit control and cash application.",
+      "topics": [
+        ["invoicing", "Customer invoicing", "how and when customers are invoiced", "How and when do we raise customer invoices?"],
+        ["customer-quirks", "Customer quirks", "habits of specific customers (portals, PO rules, delays)", "Which customers need special handling for invoices?"],
+        ["collections", "Collections process", "follow-up cadence, reminders, escalation", "What is the follow-up process for overdue payments?"],
+        ["credit-limits", "Credit limits", "who sets limits, when to block orders", "How are credit limits set and when do we block orders?"],
+        ["cash-application", "Cash application", "matching receipts to invoices, unapplied cash", "How do I match incoming payments to invoices?"],
+        ["disputes", "Disputes & credit notes", "handling short payments and disputes", "How do I handle a customer dispute or short payment?"],
+        ["tax-compliance", "Tax on sales", "GST on invoices, TDS deducted by customers", "How do I handle TDS deducted by customers?"],
+        ["reports", "Reports & deadlines", "ageing, DSO, month-end reports", "Which receivables reports are due and when?"],
+        ["contacts", "Key contacts", "customer finance contacts, internal sales owners", "Who do I contact at our biggest customers?"],
+        ["systems", "Systems", "ERP, bank statements, customer portals", "Which systems and portals do I use every day?"]
+      ]
+    },
+    {
+      "slug": "payroll", "label": "Payroll", "category": "Finance",
+      "description": "Monthly payroll, statutory deductions, payslips and employee queries.",
+      "topics": [
+        ["payroll-calendar", "Payroll calendar", "cut-off dates, processing and pay day", "What are the payroll cut-off and pay dates?"],
+        ["inputs", "Payroll inputs", "attendance, leave, overtime, new joiners and leavers", "Where do attendance and overtime inputs come from?"],
+        ["statutory", "Statutory deductions", "PF, ESI, PT, TDS rules and filing dates", "When are PF, ESI and PT paid and filed?"],
+        ["exceptions", "Exceptions", "arrears, advances, loans, corrections", "How do I handle arrears and salary corrections?"],
+        ["full-final", "Full & final settlement", "exits, gratuity, leave encashment", "How is full and final settlement calculated?"],
+        ["payslips", "Payslips & queries", "employee questions and common issues", "What payroll questions do employees ask most?"],
+        ["bank-upload", "Salary bank upload", "salary file, bank portal, approvals", "How is the salary file uploaded to the bank?"],
+        ["year-end", "Year-end & Form 16", "investment proofs, Form 16, annual returns", "What happens in payroll at year-end?"],
+        ["contacts", "Key contacts", "HR, finance, consultants, bank", "Who do I contact for payroll approvals and issues?"],
+        ["systems", "Systems", "payroll software and reports", "Which payroll system and reports do I use?"]
+      ]
+    },
+    {
+      "slug": "hr-operations", "label": "HR Operations", "category": "People",
+      "description": "Onboarding, employee records, policies, leave and exits.",
+      "topics": [
+        ["onboarding", "Onboarding", "joining formalities, documents, day-one steps", "What are the steps when a new employee joins?"],
+        ["policies", "Policies", "leave, attendance, conduct and their exceptions", "Which HR policies get asked about most, and what are the exceptions?"],
+        ["leave", "Leave management", "leave types, approvals, carry forward", "How are leave requests approved and tracked?"],
+        ["records", "Employee records", "files, letters, document requests", "How do I issue employment or salary letters?"],
+        ["grievances", "Grievances", "handling complaints confidentially", "How are employee grievances handled?"],
+        ["exits", "Exits", "resignation process, clearance, exit interviews", "What is the exit and clearance process?"],
+        ["compliance", "Labour compliance", "registers, returns, inspections", "Which labour registers and returns must be maintained?"],
+        ["engagement", "Engagement", "events, recognition, surveys", "What engagement activities run during the year?"],
+        ["contacts", "Key contacts", "managers, vendors, consultants", "Who are the key HR contacts and vendors?"],
+        ["systems", "Systems", "HRMS, attendance system", "Which HR systems do I use and for what?"]
+      ]
+    },
+    {
+      "slug": "recruitment", "label": "Recruitment & Talent Acquisition", "category": "People",
+      "description": "Hiring pipeline, interviews, offers and hiring partners.",
+      "topics": [
+        ["hiring-process", "Hiring process", "requisition to offer steps", "What are the steps from job request to offer?"],
+        ["sourcing", "Sourcing channels", "job portals, agencies, referrals that work", "Which sourcing channels work best for which roles?"],
+        ["screening", "Screening", "screening criteria and red flags", "What do we check when screening candidates?"],
+        ["interviews", "Interview panels", "panel members, scheduling, feedback", "Who sits on interview panels for each role?"],
+        ["offers", "Offers & negotiation", "salary bands, approvals, offer letters", "How are offers approved and negotiated?"],
+        ["agencies", "Agencies", "agency terms, fees, quality", "Which recruitment agencies do we use, and on what terms?"],
+        ["background-checks", "Background checks", "verification vendor and process", "How are background checks done?"],
+        ["hiring-managers", "Hiring manager quirks", "preferences of specific managers", "Which hiring managers have specific preferences?"],
+        ["reports", "Reports", "pipeline and hiring metrics", "Which hiring reports are shared and when?"],
+        ["systems", "Systems", "ATS, job portals accounts", "Which hiring systems and portal accounts do I use?"]
+      ]
+    },
+    {
+      "slug": "it-support", "label": "IT Support & Helpdesk", "category": "Technology",
+      "description": "End-user support, devices, accounts, network and incidents.",
+      "topics": [
+        ["common-issues", "Common issues", "frequent tickets and their fixes", "What are the most common tickets and how are they fixed?"],
+        ["accounts-access", "Accounts & access", "creating users, resets, access approvals", "How do I create accounts and grant access?"],
+        ["devices", "Devices", "laptops, printers, provisioning, repairs", "How are laptops provisioned and repaired?"],
+        ["network", "Network", "Wi-Fi, VPN, firewall quirks", "What network or VPN issues come up, and how are they fixed?"],
+        ["incidents", "Major incidents", "outage handling and communication", "What do I do during a major outage?"],
+        ["vendors", "Vendors & AMC", "hardware/software vendors and support contracts", "Which vendors and support contracts do we have?"],
+        ["licenses", "Licenses", "software licenses and renewals", "Which software licenses need renewal, and when?"],
+        ["backups", "Backups", "what is backed up and how to restore", "How are backups taken and restored?"],
+        ["security", "Security", "phishing, malware, security rules", "What security rules and incident steps should I follow?"],
+        ["contacts", "Key contacts", "escalation contacts internal and external", "Who do I escalate IT issues to?"]
+      ]
+    },
+    {
+      "slug": "software-engineering", "label": "Software Engineering", "category": "Technology",
+      "description": "Codebase, architecture, releases and on-call knowledge.",
+      "topics": [
+        ["architecture", "Architecture", "services, data flow, key design decisions", "How is the system structured, and why?"],
+        ["codebase", "Codebase tour", "where things live, conventions", "Where do I find the main parts of the code?"],
+        ["local-setup", "Local setup", "running the project, common setup issues", "How do I set up and run the project locally?"],
+        ["releases", "Releases", "release process, versioning, rollbacks", "How do we release and roll back?"],
+        ["known-bugs", "Known issues", "fragile areas, recurring bugs, workarounds", "Which parts are fragile, and what are the known workarounds?"],
+        ["on-call", "On-call", "alerts, runbooks, common incidents", "What alerts fire most, and how do I respond?"],
+        ["integrations", "Integrations", "third-party APIs and their quirks", "Which third-party integrations have quirks?"],
+        ["data", "Data & database", "schema, migrations, data fixes", "How do database migrations and data fixes work?"],
+        ["testing", "Testing", "test strategy, flaky tests", "How is testing done, and which tests are flaky?"],
+        ["contacts", "Key contacts", "owners of services, product contacts", "Who owns which service?"]
+      ]
+    },
+    {
+      "slug": "devops", "label": "DevOps & Infrastructure", "category": "Technology",
+      "description": "Cloud infrastructure, deployments, monitoring and costs.",
+      "topics": [
+        ["infrastructure", "Infrastructure map", "environments, cloud accounts, key resources", "What environments and cloud resources do we run?"],
+        ["deployments", "Deployments", "CI/CD pipelines and manual steps", "How does a deployment work end to end?"],
+        ["monitoring", "Monitoring & alerts", "dashboards, alert meanings", "Which alerts matter and what do they mean?"],
+        ["incidents", "Incident runbooks", "common failures and fixes", "What are the runbooks for common failures?"],
+        ["secrets", "Secrets & access", "where secrets live, access process", "How are secrets and access managed?"],
+        ["costs", "Cloud costs", "cost drivers, savings, budgets", "What drives our cloud costs?"],
+        ["backups-dr", "Backups & DR", "backups, disaster recovery tests", "How do backups and disaster recovery work?"],
+        ["networking", "Networking", "DNS, certificates, load balancers", "When do certificates expire and how are they renewed?"],
+        ["vendors", "Vendors", "cloud/SaaS vendors and support", "Which vendors and support plans do we use?"],
+        ["contacts", "Key contacts", "escalation contacts", "Who do I escalate infrastructure issues to?"]
+      ]
+    },
+    {
+      "slug": "customer-support", "label": "Customer Support", "category": "Customers",
+      "description": "Customer queries, complaints, escalations and support tools.",
+      "topics": [
+        ["common-questions", "Common questions", "frequent queries and best answers", "What do customers ask most, and how should I answer?"],
+        ["complaints", "Complaints", "complaint handling and compensation rules", "How do I handle complaints and what can I offer?"],
+        ["escalation", "Escalations", "when and to whom to escalate", "When and to whom do I escalate a case?"],
+        ["refunds", "Refunds & returns", "eligibility, approvals, timelines", "What is the refund and return process?"],
+        ["vip-customers", "Key customers", "important accounts and their preferences", "Which customers need special care?"],
+        ["product-issues", "Known product issues", "recurring defects and workarounds", "Which product issues keep coming up, and what are the workarounds?"],
+        ["sla", "SLAs", "response/resolution targets", "What response and resolution times must we meet?"],
+        ["tools", "Tools", "ticketing, CRM, macros", "Which support tools and templates do I use?"],
+        ["handoffs", "Hand-offs", "working with sales, tech, logistics", "How do I hand cases to other teams?"],
+        ["contacts", "Key contacts", "internal experts per area", "Who are the internal experts for each product area?"]
+      ]
+    },
+    {
+      "slug": "sales", "label": "Sales & Key Accounts", "category": "Customers",
+      "description": "Accounts, pipeline, pricing and customer relationships.",
+      "topics": [
+        ["key-accounts", "Key accounts", "important customers, history, decision makers", "Who are our key accounts and who decides there?"],
+        ["pricing", "Pricing & discounts", "price lists, discount approvals", "What discounts can I give, and who approves more?"],
+        ["sales-process", "Sales process", "stages from lead to order", "What are the stages from lead to order?"],
+        ["proposals", "Proposals & quotes", "templates, approvals, turnaround", "How do I prepare and approve a quote?"],
+        ["competitors", "Competitors", "who we lose to and why", "Which competitors do we meet, and how do we win?"],
+        ["customer-quirks", "Customer quirks", "buying habits, payment habits", "Which customers have unusual buying or payment habits?"],
+        ["targets", "Targets & reporting", "forecasts, reports, reviews", "How are targets set and forecasts reported?"],
+        ["contracts", "Contracts", "terms, renewals, legal review", "Which contracts are up for renewal, and what terms matter?"],
+        ["crm", "CRM", "how the CRM is used", "How should I use the CRM?"],
+        ["contacts", "Key contacts", "internal and partner contacts", "Who are the key internal contacts for sales?"]
+      ]
+    },
+    {
+      "slug": "marketing", "label": "Marketing", "category": "Customers",
+      "description": "Campaigns, brand, channels, agencies and budgets.",
+      "topics": [
+        ["brand", "Brand guidelines", "logo, tone, approvals", "What are the brand rules and who approves creatives?"],
+        ["campaigns", "Campaign calendar", "recurring campaigns and timing", "Which campaigns run every year, and when?"],
+        ["channels", "Channels", "what works on which channel", "Which marketing channels work best for us?"],
+        ["agencies", "Agencies & vendors", "agencies, printers, freelancers", "Which agencies and vendors do we use?"],
+        ["budget", "Budget", "budget split, approvals, invoices", "How is the marketing budget planned and approved?"],
+        ["analytics", "Analytics", "metrics, dashboards, tracking setup", "Which metrics do we track, and where?"],
+        ["events", "Events", "trade shows, event logistics", "Which events do we attend, and how are they organised?"],
+        ["content", "Content", "content process, assets location", "Where are content assets kept, and what's the process?"],
+        ["tools", "Tools & accounts", "social, ads and email tool accounts", "Which marketing tools and accounts do I need?"],
+        ["contacts", "Key contacts", "internal stakeholders", "Who are the key internal stakeholders?"]
+      ]
+    },
+    {
+      "slug": "procurement", "label": "Procurement & Purchasing", "category": "Operations",
+      "description": "Buying, supplier management, POs and negotiations.",
+      "topics": [
+        ["suppliers", "Key suppliers", "main suppliers, reliability, alternates", "Who are our main suppliers and their alternates?"],
+        ["supplier-quirks", "Supplier quirks", "lead times, quality issues, habits", "Which suppliers have recurring issues?"],
+        ["po-process", "PO process", "requisition to PO, approvals", "How do I raise and approve a purchase order?"],
+        ["negotiation", "Negotiation", "price history, tactics that work", "How are prices negotiated, and what has worked?"],
+        ["contracts", "Rate contracts", "annual contracts, renewals", "Which rate contracts exist, and when do they renew?"],
+        ["vendor-onboarding", "Vendor onboarding", "documents, checks, approvals", "How is a new vendor onboarded?"],
+        ["urgent-buys", "Urgent purchases", "emergency buying rules", "What do I do for an urgent purchase?"],
+        ["quality", "Quality issues", "rejections, returns, debit notes", "How are rejected materials handled?"],
+        ["imports", "Imports", "import process, customs, forex", "How do imports and customs clearance work?"],
+        ["contacts", "Key contacts", "internal users, supplier contacts", "Who are the key supplier contacts?"]
+      ]
+    },
+    {
+      "slug": "warehouse-logistics", "label": "Warehouse & Logistics", "category": "Operations",
+      "description": "Inventory, dispatch, transport and stock accuracy.",
+      "topics": [
+        ["receiving", "Receiving", "inward checks, GRN, discrepancies", "How are incoming goods checked and recorded?"],
+        ["storage", "Storage", "layout, bin locations, special storage", "How is the warehouse organised?"],
+        ["dispatch", "Dispatch", "picking, packing, documents", "What is the dispatch process and paperwork?"],
+        ["transporters", "Transporters", "carriers, rates, reliability", "Which transporters do we use, and how reliable are they?"],
+        ["inventory-counts", "Stock counts", "cycle counts, variances", "How are stock counts done and variances handled?"],
+        ["returns", "Returns", "customer returns, damaged goods", "How are returns and damaged goods handled?"],
+        ["documentation", "Documentation", "e-way bills, delivery challans", "Which documents are needed for each dispatch?"],
+        ["safety", "Safety", "safety rules, hazardous goods", "What safety rules apply in the warehouse?"],
+        ["systems", "Systems", "WMS/ERP usage", "Which systems do I use for stock and dispatch?"],
+        ["contacts", "Key contacts", "drivers, transport managers, customers", "Who do I call for transport problems?"]
+      ]
+    },
+    {
+      "slug": "manufacturing", "label": "Manufacturing & Production", "category": "Operations",
+      "description": "Production planning, machines, shifts and process know-how.",
+      "topics": [
+        ["planning", "Production planning", "schedules, changeovers, priorities", "How is the production plan made each week?"],
+        ["machines", "Machines & quirks", "machine-specific tricks and settings", "Which machines need special handling?"],
+        ["breakdowns", "Breakdowns", "common faults and quick fixes", "What breakdowns happen most, and how are they fixed?"],
+        ["process-parameters", "Process parameters", "settings, recipes, tolerances", "What process settings matter most?"],
+        ["quality-checks", "In-process quality", "checks during production", "Which quality checks happen during production?"],
+        ["shifts", "Shifts & manpower", "shift handover, skills", "How do shift handovers work?"],
+        ["safety", "Safety", "hazards, PPE, permits", "What safety rules and permits apply?"],
+        ["materials", "Materials", "raw material issues, substitutes", "Which raw materials cause problems, and what are the substitutes?"],
+        ["maintenance", "Maintenance", "preventive schedule, spares", "What is the preventive maintenance schedule?"],
+        ["contacts", "Key contacts", "vendors, technicians, supervisors", "Who do I call when a machine fails?"]
+      ]
+    },
+    {
+      "slug": "quality-assurance", "label": "Quality Assurance & Control", "category": "Operations",
+      "description": "Inspections, testing, deviations, audits and certifications.",
+      "topics": [
+        ["specifications", "Specifications", "product specs, acceptance criteria", "What are the key specs and acceptance criteria?"],
+        ["testing", "Testing methods", "tests, instruments, tricks", "Which tests are done, and what are the tricky parts?"],
+        ["deviations", "Deviations & CAPA", "handling non-conformance", "How are deviations and CAPAs handled?"],
+        ["supplier-quality", "Supplier quality", "incoming material issues by supplier", "Which suppliers have quality issues?"],
+        ["documentation", "Documentation", "SOPs, records, retention", "Which quality records must be kept, and where?"],
+        ["audits", "Audits", "customer/regulatory audits and what they check", "What do auditors usually check?"],
+        ["certifications", "Certifications", "ISO/GMP etc. and renewal", "Which certifications do we hold, and when do they renew?"],
+        ["complaints", "Customer complaints", "investigation process", "How are customer quality complaints investigated?"],
+        ["calibration", "Calibration", "instrument calibration schedule", "When are instruments calibrated?"],
+        ["contacts", "Key contacts", "labs, consultants, auditors", "Who are the key quality contacts and labs?"]
+      ]
+    },
+    {
+      "slug": "facilities", "label": "Facilities & Maintenance", "category": "Operations",
+      "description": "Building upkeep, utilities, security, housekeeping and vendors.",
+      "topics": [
+        ["utilities", "Utilities", "power, water, DG sets, meters", "What do I do during a power or water problem?"],
+        ["maintenance", "Preventive maintenance", "AC, lifts, fire systems schedules", "What is the maintenance schedule for the building?"],
+        ["vendors", "Vendors & AMCs", "service vendors and contracts", "Which facility vendors and AMCs do we have?"],
+        ["security", "Security", "guards, access cards, visitors", "How are security and visitor access managed?"],
+        ["housekeeping", "Housekeeping", "schedules, supplies, standards", "How is housekeeping organised?"],
+        ["safety", "Fire & safety", "drills, extinguishers, licences", "When are fire drills and safety inspections due?"],
+        ["licences", "Licences & renewals", "building licences, permits", "Which licences and permits need renewal?"],
+        ["emergencies", "Emergencies", "emergency procedures and contacts", "What is the emergency procedure?"],
+        ["budget", "Budget & purchases", "facility spend and approvals", "How are facility purchases approved?"],
+        ["contacts", "Key contacts", "landlord, technicians, authorities", "Who do I call for building issues?"]
+      ]
+    },
+    {
+      "slug": "legal-compliance", "label": "Legal & Compliance", "category": "Governance",
+      "description": "Contracts, regulatory filings, licences and compliance calendar.",
+      "topics": [
+        ["contracts", "Contracts", "templates, review process, key clauses", "How are contracts reviewed and which clauses matter?"],
+        ["compliance-calendar", "Compliance calendar", "statutory filings and due dates", "Which filings are due and when?"],
+        ["licences", "Licences & registrations", "what we hold and renewals", "Which licences and registrations must be renewed?"],
+        ["litigation", "Disputes & litigation", "open matters, lawyers", "Which legal matters are open, and who handles them?"],
+        ["policies", "Policies", "internal policies, POSH, data protection", "Which compliance policies must be followed?"],
+        ["board", "Board & secretarial", "meetings, minutes, registers", "How are board meetings and minutes handled?"],
+        ["regulators", "Regulators", "inspections, notices, responses", "How do we respond to regulator notices?"],
+        ["ip", "Intellectual property", "trademarks, renewals", "Which trademarks do we hold, and when do they renew?"],
+        ["outside-counsel", "Outside counsel", "law firms and when to use them", "Which law firms do we use, and for what?"],
+        ["contacts", "Key contacts", "internal approvers, consultants", "Who approves legal documents internally?"]
+      ]
+    },
+    {
+      "slug": "clinic-front-desk", "label": "Clinic / Hospital Front Desk", "category": "Healthcare",
+      "description": "Appointments, registrations, billing, insurance and patient queries.",
+      "topics": [
+        ["appointments", "Appointments", "doctor schedules, booking rules", "How are appointments booked for each doctor?"],
+        ["registration", "Registration", "new patient registration steps", "How do I register a new patient?"],
+        ["billing", "Billing", "consultation/procedure billing, discounts", "How is billing done, and who can give discounts?"],
+        ["insurance", "Insurance & TPA", "cashless process, TPA quirks", "How does the cashless insurance process work?"],
+        ["doctors", "Doctor preferences", "specific doctors' habits and rules", "Which doctors have specific preferences?"],
+        ["emergencies", "Emergencies", "what to do for walk-in emergencies", "What do I do when an emergency patient walks in?"],
+        ["records", "Medical records", "requests, confidentiality", "How are medical record requests handled?"],
+        ["complaints", "Patient complaints", "handling unhappy patients", "How do I handle a patient complaint?"],
+        ["systems", "Systems", "HIS, appointment software", "Which hospital systems do I use?"],
+        ["contacts", "Key contacts", "labs, pharmacy, ambulance, managers", "Who do I call for lab, pharmacy or ambulance?"]
+      ]
+    },
+    {
+      "slug": "nursing-ward", "label": "Nursing / Ward Operations", "category": "Healthcare",
+      "description": "Ward routines, patient care handover, medication and protocols.",
+      "topics": [
+        ["handover", "Shift handover", "what must be handed over each shift", "What must be covered in a shift handover?"],
+        ["protocols", "Clinical protocols", "ward-specific protocols", "Which protocols are specific to this ward?"],
+        ["medication", "Medication rules", "high-alert drugs, double checks", "Which medicines need double checks?"],
+        ["equipment", "Equipment", "monitors, pumps, quirks", "Which equipment has quirks, and how do I handle them?"],
+        ["doctors", "Doctor preferences", "consultants' rounds and preferences", "What do the consultants expect on rounds?"],
+        ["emergencies", "Emergencies", "codes, escalation, crash cart", "What is the escalation process in an emergency?"],
+        ["documentation", "Documentation", "charts, forms, audits", "Which records must be filled in every shift?"],
+        ["infection-control", "Infection control", "isolation, hygiene rules", "What infection-control rules apply on this ward?"],
+        ["supplies", "Supplies", "indents, stock, pharmacy requests", "How are ward supplies ordered?"],
+        ["contacts", "Key contacts", "on-call doctors, departments", "Who do I call at night for each problem?"]
+      ]
+    },
+    {
+      "slug": "pharmacy", "label": "Pharmacy Operations", "category": "Healthcare",
+      "description": "Dispensing, inventory, expiry, regulations and suppliers.",
+      "topics": [
+        ["dispensing", "Dispensing", "prescription checks, substitutions", "What should I check before dispensing?"],
+        ["inventory", "Inventory", "stock levels, reorder points", "How are reorder levels decided?"],
+        ["expiry", "Expiry management", "near-expiry, returns to distributors", "How are near-expiry medicines handled?"],
+        ["schedule-drugs", "Controlled drugs", "schedule H/X registers and rules", "What are the rules for controlled drugs?"],
+        ["distributors", "Distributors", "suppliers, credit terms, quirks", "Which distributors do we use, and what are their quirks?"],
+        ["billing", "Billing & GST", "billing rules, discounts, GST", "How does pharmacy billing and GST work?"],
+        ["cold-chain", "Cold chain", "fridge items, temperature logs", "How are cold-chain medicines stored?"],
+        ["licences", "Licences & inspections", "drug licence, inspections", "What do drug inspectors check?"],
+        ["systems", "Systems", "pharmacy software", "Which pharmacy software functions do I use most?"],
+        ["contacts", "Key contacts", "doctors, distributors, inspectors", "Who are the key pharmacy contacts?"]
+      ]
+    },
+    {
+      "slug": "retail-store", "label": "Retail Store Operations", "category": "Customers",
+      "description": "Store opening/closing, stock, cash, staff and customers.",
+      "topics": [
+        ["opening-closing", "Opening & closing", "daily open/close checklist", "What is the store opening and closing checklist?"],
+        ["cash", "Cash & payments", "cash handling, UPI/card issues, deposits", "How is cash handled and deposited?"],
+        ["stock", "Stock & replenishment", "ordering, receiving, shrinkage", "How do I reorder stock and handle shortages?"],
+        ["merchandising", "Merchandising", "displays, planograms, promotions", "How are displays and promotions set up?"],
+        ["customers", "Customers", "returns, exchanges, regulars", "What is the return and exchange policy?"],
+        ["staff", "Staff & rosters", "shifts, breaks, training", "How are staff rosters made?"],
+        ["suppliers", "Suppliers", "delivery days, supplier quirks", "Which suppliers deliver when, and what are their quirks?"],
+        ["security", "Security", "theft prevention, CCTV", "What do I do if I suspect theft?"],
+        ["systems", "POS & systems", "POS issues and fixes", "What do I do when the POS system fails?"],
+        ["contacts", "Key contacts", "area manager, maintenance, vendors", "Who do I call for store problems?"]
+      ]
+    },
+    {
+      "slug": "restaurant-kitchen", "label": "Restaurant & Kitchen", "category": "Customers",
+      "description": "Recipes, prep, kitchen operations, suppliers and hygiene.",
+      "topics": [
+        ["recipes", "Recipes & specs", "signature dishes, portion sizes", "What are the secrets of our signature dishes?"],
+        ["prep", "Prep routine", "mise en place, prep lists", "What prep must be done before service?"],
+        ["suppliers", "Suppliers", "vendors, quality, delivery times", "Which suppliers do we use, and what are their quirks?"],
+        ["inventory", "Inventory & wastage", "stock, ordering, wastage control", "How do we control stock and wastage?"],
+        ["hygiene", "Hygiene & FSSAI", "food safety rules, inspections", "What hygiene and food-safety rules apply?"],
+        ["equipment", "Equipment", "ovens, fryers, quirks and fixes", "Which kitchen equipment has quirks?"],
+        ["service", "Service", "rush hours, order flow, delivery apps", "How do we handle rush hours and delivery orders?"],
+        ["menu", "Menu changes", "seasonal items, pricing", "How and when does the menu change?"],
+        ["staff", "Staff", "roles, shifts, training", "How are kitchen shifts organised?"],
+        ["contacts", "Key contacts", "owner, vendors, repair technicians", "Who do I call when equipment breaks?"]
+      ]
+    },
+    {
+      "slug": "school-administration", "label": "School / College Administration", "category": "Education",
+      "description": "Admissions, fees, exams, records and parent communication.",
+      "topics": [
+        ["admissions", "Admissions", "process, documents, deadlines", "What is the admission process and deadlines?"],
+        ["fees", "Fees", "fee structure, concessions, follow-ups", "How are fees collected and concessions approved?"],
+        ["exams", "Exams", "schedules, hall tickets, results", "How are exams scheduled and results published?"],
+        ["records", "Student records", "certificates, transfer certificates", "How do I issue certificates and transfer certificates?"],
+        ["parents", "Parent communication", "circulars, complaints, meetings", "How do we communicate with parents?"],
+        ["timetable", "Timetable", "staff allocation, substitutions", "How is the timetable made and substitutions arranged?"],
+        ["affiliation", "Affiliation & compliance", "board/university requirements", "What affiliation and compliance deadlines apply?"],
+        ["events", "Events", "annual events and preparation", "Which annual events need preparation, and when?"],
+        ["systems", "Systems", "ERP, attendance, portals", "Which school systems and portals do I use?"],
+        ["contacts", "Key contacts", "principal, board office, vendors", "Who are the key contacts for administration?"]
+      ]
+    },
+    {
+      "slug": "banking-branch", "label": "Banking / Branch Operations", "category": "Finance",
+      "description": "Branch processes, accounts, loans, cash and compliance.",
+      "topics": [
+        ["account-opening", "Account opening", "KYC, documents, exceptions", "What KYC documents are needed, and which exceptions are allowed?"],
+        ["cash", "Cash operations", "vault, limits, cash discrepancies", "How are cash limits and discrepancies handled?"],
+        ["loans", "Loans", "processing steps, sanction limits", "How are loan applications processed?"],
+        ["compliance", "Compliance & AML", "suspicious transactions, reporting", "When must a transaction be reported?"],
+        ["customers", "Key customers", "important clients and their needs", "Which customers need special attention?"],
+        ["complaints", "Complaints", "resolution timelines, escalation", "How are customer complaints resolved?"],
+        ["audits", "Audits & inspections", "branch audit findings", "What do branch audits usually find?"],
+        ["systems", "Core banking system", "common screens and errors", "Which core banking screens and errors should I know?"],
+        ["targets", "Targets", "deposits, cross-sell, reporting", "How are branch targets tracked?"],
+        ["contacts", "Key contacts", "regional office, IT, vendors", "Who do I contact at the regional office?"]
+      ]
+    },
+    {
+      "slug": "project-management", "label": "Project Management (PMO)", "category": "Governance",
+      "description": "Project governance, client relationships, risks and reporting.",
+      "topics": [
+        ["projects", "Active projects", "status, history, key decisions", "What is the status and history of each active project?"],
+        ["clients", "Clients & stakeholders", "who decides, expectations, sensitivities", "Who are the key stakeholders and what do they expect?"],
+        ["governance", "Governance", "status reports, steering meetings", "Which reports and meetings are expected, and when?"],
+        ["risks", "Risks & issues", "known risks, open issues", "What are the biggest open risks?"],
+        ["scope", "Scope & change requests", "change process, past disputes", "How are change requests handled?"],
+        ["vendors", "Vendors & partners", "subcontractors, their quirks", "Which partners do we rely on, and how reliable are they?"],
+        ["budget", "Budget & billing", "milestones, invoicing", "How are project milestones billed?"],
+        ["tools", "Tools", "PM tools, document locations", "Where are project documents and plans kept?"],
+        ["lessons", "Lessons learned", "what went wrong before", "What lessons have past projects taught us?"],
+        ["contacts", "Key contacts", "internal leads, client contacts", "Who are the key contacts for each project?"]
+      ]
+    }
+  ]
+}

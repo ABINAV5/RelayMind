@@ -71,7 +71,8 @@ def test_new_fact_is_stored_with_successor_as_source_and_conflict_flagged() -> N
     [saved] = store.stored
     assert saved["wait"] is True
     assert saved["source"].person == "Anjali" and saved["source"].session is None
-    assert "Original note: Lakshmi's new billing contact is Ravi, ext 214" in saved["content"]
+    assert "Lakshmi's new billing contact is Ravi, ext 214" in saved["content"]
+    assert "Key facts:\n- Ravi is the new billing contact" in saved["content"]
 
 
 def test_question_is_not_stored() -> None:
@@ -122,10 +123,11 @@ def test_post_facts_logs_conflict(api) -> None:
         assert row.new_fact.startswith("Ravi") and row.new_source.startswith("Anjali · ")
 
 
-def test_post_facts_rejects_unknown_user_and_short_text(api) -> None:
+def test_post_facts_credits_the_caller_not_the_body(api) -> None:
     c, state = api
     state["llm"] = FakeLLM(decision())
-    assert c.post("/facts", json={"text": "Ravi is the contact.", "added_by": "Mallory"}).status_code == 404
+    assert c.post("/facts", json={"text": "Ravi is the contact.", "added_by": "Mallory"}).status_code == 200
+    assert state["store"].stored[-1]["source"].person == "Anjali"  # the (demo) caller, not "Mallory"
     assert c.post("/facts", json={"text": "hi"}).status_code == 422
 
 

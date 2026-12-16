@@ -1,6 +1,8 @@
-"""Updater agent ("Grow"): the successor adds new knowledge over time.
+"""Updater agent ("Grow"): team members add knowledge in their own words.
 
-Example: Anjali learns "Lakshmi Chemicals' new billing contact is Ravi, ext. 214".
+Used by successors ("Lakshmi Chemicals' new billing contact is Ravi, ext. 214") and by
+experts sharing knowledge freely, outside the guided interview (a longer note, typed
+or dictated, can contain several facts).
 
 1. **Recall** existing facts related to the new text (Hindsight).
 2. **One LLM call** (JSON):
@@ -25,7 +27,7 @@ from datetime import date
 from typing import Protocol
 
 from app.agents.answerer import clean_fact_text
-from app.agents.topics import TOPICS, normalize_topic
+from app.agents.topics import TOPICS, Topic, normalize_topic
 from app.llm.openai_client import LLMError
 from app.memory.client import FactSource, Memory
 
@@ -54,11 +56,12 @@ class FactConflict:
 @dataclass
 class UpdateResult:
     stored: bool
-    fact: str | None
+    fact: str | None  # all facts joined (kept for API compatibility)
     topic: str | None
     entity: str | None
     message: str
     conflicts: list[FactConflict] = field(default_factory=list)
+    facts: list[str] = field(default_factory=list)
 
 
 SYSTEM = """You maintain the shared knowledge memory of the {team} team at {org}.
@@ -74,29 +77,32 @@ Topic slugs: {topics}
 Return only JSON:
 {{"is_fact": true|false,
   "reason": "<if not a fact: why, in one short sentence>",
-  "fact": "<the fact as one clear standalone sentence, with names and values>",
+  "facts": ["<each distinct fact as one clear standalone sentence, with names and values>", ...],
   "topic": "<topic slug or other>",
   "entity": "<main vendor / system / person / process, or null>",
   "conflicts": [{{"existing_fact": <number>, "resolution": "<one sentence: what changed>"}}]}}
 
 Rules:
 - is_fact is false for questions, greetings, opinions without content, or text with no
-  usable work knowledge. Do not invent details.
+  usable work knowledge. Do not invent details. A long note may contain several facts: list
+  each one (max 10), keeping every name, number and step.
 - A conflict means an existing fact says something DIFFERENT about the same thing (a changed
   contact, date, amount, limit, code, process). Extra detail or a different vendor is NOT a
   conflict. The new fact is newer and replaces the old one, e.g. resolution
-  "Billing contact changed from Kiran (ext. 118) to Ravi (ext. 214)."
+  "Contact for X changed from Person A (ext. 118) to Person B (ext. 214)."
 - Only use numbers of facts listed above."""
 
 
 class Updater:
     """Adds a successor's new facts to one team's memory."""
 
-    def __init__(self, llm: LLM, memory: Store, team_name: str, organization_name: str) -> None:
+    def __init__(self, llm: LLM, memory: Store, team_name: str, organization_name: str,
+                 topics: tuple[Topic, ...] | None = None) -> None:
         self.llm = llm
         self.memory = memory
         self.team_name = team_name
         self.organization_name = organization_name
+        self.topics = tuple(topics) if topics else TOPICS
 
     def add_fact(self, text: str, person: str) -> UpdateResult:
         """Validate, conflict-check and store ``text`` from ``person``.
@@ -108,20 +114,23 @@ class Updater:
         related = self.memory.recall(text)[:RELATED_FACTS]
         data = self._decide(text, person, related)
 
-        if not data.get("is_fact") or not str(data.get("fact") or "").strip():
+        facts = [f.strip() for f in data.get("facts") or [] if isinstance(f, str) and f.strip()][:10]
+        if not facts and isinstance(data.get("fact"), str) and data["fact"].strip():
+            facts = [data["fact"].strip()]  # older single-fact shape
+        if not data.get("is_fact") or not facts:
             reason = str(data.get("reason") or "").strip() or "It doesn't look like a fact."
             return UpdateResult(stored=False, fact=None, topic=None, entity=None,
                                 message=f"Not saved: {reason} Try a statement, e.g. "
-                                        "\"Lakshmi Chemicals' billing contact is now Ravi, ext. 214.\"")
+                                        "\"Our billing contact at <company> is now <name>, ext. <number>.\"")
 
-        fact = str(data["fact"]).strip()
-        topic = normalize_topic(data.get("topic"))
+        fact = " ".join(facts)
+        topic = normalize_topic(data.get("topic"), self.topics)
         entity = (str(data["entity"]).strip() or None) if data.get("entity") else None
         conflicts = _conflicts(data.get("conflicts"), related)
 
         today = date.today().isoformat()
         self.memory.store_fact(
-            content=f"Update from {person} ({today}): {fact}" + (f"\nOriginal note: {text}" if text != fact else ""),
+            content=f"Note from {person} ({today}):\n{text}\n\nKey facts:\n" + "\n".join(f"- {f}" for f in facts),
             source=FactSource(person=person, session=None, date=today,
                               topic=topic if topic != "other" else None, entity=entity),
             context=f"Knowledge update added by {person}, {self.team_name} team",
@@ -131,7 +140,7 @@ class Updater:
         if conflicts:
             message += " It replaces older information; the history is kept."
         return UpdateResult(stored=True, fact=fact, topic=topic, entity=entity,
-                            message=message, conflicts=conflicts)
+                            message=message, conflicts=conflicts, facts=facts)
 
     def _decide(self, text: str, person: str, related: list[Memory]) -> dict:
         prompt = PROMPT.format(
@@ -139,7 +148,7 @@ class Updater:
             text=text.replace('"', "'"),
             facts="\n".join(f"[{i}] ({m.source_label}) {clean_fact_text(m.text)}"
                             for i, m in enumerate(related, start=1)) or "(none)",
-            topics=", ".join(t.slug for t in TOPICS),
+            topics=", ".join(t.slug for t in self.topics),
         )
         system = SYSTEM.format(team=self.team_name, org=self.organization_name)
         for attempt in (1, 2):

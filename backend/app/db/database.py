@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from functools import lru_cache
 
-from sqlalchemy import Engine, create_engine, select, text
+from sqlalchemy import Engine, create_engine, inspect, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import get_settings
@@ -41,8 +41,31 @@ def get_db() -> Iterator[Session]:
 
 
 def init_db() -> None:
-    """Create any missing tables (safe to run repeatedly)."""
-    Base.metadata.create_all(get_engine())
+    """Create missing tables and add missing columns (safe to run repeatedly).
+
+    A tiny forward-only migration: new nullable/defaulted columns added to the models
+    are added to existing databases, so local SQLite files and Postgres keep working
+    without a migration tool.
+    """
+    engine = get_engine()
+    Base.metadata.create_all(engine)
+    existing = inspect(engine)
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            present = {c["name"] for c in existing.get_columns(table.name)}
+            for column in table.columns:
+                if column.name in present:
+                    continue
+                col_type = column.type.compile(dialect=engine.dialect)
+                default = ""
+                if column.server_default is not None:
+                    default_sql = column.server_default.arg
+                    if not isinstance(default_sql, str):
+                        default_sql = str(default_sql.compile(dialect=engine.dialect))
+                    else:
+                        default_sql = f"'{default_sql}'"
+                    default = f" DEFAULT {default_sql}"
+                conn.execute(text(f'ALTER TABLE {table.name} ADD COLUMN {column.name} {col_type}{default}'))
 
 
 def ping_db() -> None:
@@ -60,10 +83,14 @@ def seed_demo_data(db: Session) -> Team:
     bank_id = get_settings().hindsight_bank_id
     team = db.scalar(select(Team).where(Team.hindsight_bank_id == bank_id))
     if team is None:
-        org = Organization(name="Deccan Pharma Ltd, Hyderabad")
-        team = Team(organization=org, name="Accounts Payable", hindsight_bank_id=bank_id)
+        org = Organization(name="Deccan Pharma Ltd, Hyderabad", is_demo=True)
+        team = Team(organization=org, name="Accounts Payable", hindsight_bank_id=bank_id,
+                    department="accounts-payable")
         db.add_all([org, team])
         db.flush()
+    team.organization.is_demo = True  # the demo org is always flagged (also for older databases)
+    team.organization.description = team.organization.description or (
+        "Demo: Suresh (Accounts Payable, 12 years) is retiring; Anjali is his successor.")
 
     demo_users = [
         ("suresh@demo.relaymind.app", "Suresh", Role.EXPERT, "Senior AP Executive (12 yrs, retiring)"),

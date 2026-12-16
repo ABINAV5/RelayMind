@@ -16,7 +16,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from app.agents.topics import TOPIC_BY_SLUG, TOPICS
+from app.agents.topics import TOPICS, Topic
 from app.memory.client import Memory
 
 logger = logging.getLogger(__name__)
@@ -90,14 +90,14 @@ def rule_type(name: str) -> str:
     return "other"
 
 
-def classify_entities(names: list[str], llm: LLM | None) -> dict[str, str]:
+def classify_entities(names: list[str], llm: LLM | None, domain: str = "Accounts Payable") -> dict[str, str]:
     """Entity name -> type, using a cached LLM classification with a rule fallback."""
     now = time.monotonic()
     result = {n: _type_cache[n][1] for n in names if n in _type_cache and _type_cache[n][0] > now}
     todo = [n for n in names if n not in result]
     if todo and llm is not None:
         prompt = (
-            "Classify each name from an Accounts Payable team's knowledge base into one type: "
+            f"Classify each name from a {domain} team's knowledge base into one type: "
             f"{', '.join(ENTITY_TYPES)}. vendor = supplier company; person = individual; system = "
             "software, portal or bank platform; regulation = tax/law concept; process = business "
             "process or report.\nNames:\n" + "\n".join(f"- {n}" for n in todo)
@@ -117,17 +117,20 @@ def classify_entities(names: list[str], llm: LLM | None) -> dict[str, str]:
 
 
 def build_map(facts: list[Memory], sessions: int, gaps: list[dict], conflicts: list[dict],
-              llm: LLM | None, organization: str = "") -> KnowledgeMap:
+              llm: LLM | None, organization: str = "", topics: tuple[Topic, ...] | None = None,
+              domain_label: str = "Accounts Payable") -> KnowledgeMap:
     """Assemble the knowledge map from memory facts and app records.
 
     The team's own organisation is left out of the entity directory (it is not a vendor).
     """
+    topics = tuple(topics) if topics else TOPICS
+    by_slug = {t.slug: t for t in topics}
     topic_counts: Counter[str] = Counter()
     topic_entities: dict[str, Counter[str]] = defaultdict(Counter)
     for m in facts:
         slugs = [t.removeprefix("topic:") for t in m.tags if t.startswith("topic:")]
         for slug in slugs:
-            if slug in TOPIC_BY_SLUG:
+            if slug in by_slug:
                 topic_counts[slug] += 1
                 topic_entities[slug].update(e for e in m.entities if is_listable(e))
 
@@ -135,20 +138,20 @@ def build_map(facts: list[Memory], sessions: int, gaps: list[dict], conflicts: l
     own = organization.lower()
     top = [name for name, _ in counts.most_common(MAX_ENTITIES + 5)
            if not (own and name.lower() in own)][:MAX_ENTITIES]
-    types = classify_entities(top, llm) if top else {}
+    types = classify_entities(top, llm, domain_label) if top else {}
 
-    topics = [
+    rows = [
         {"topic": t.label, "slug": t.slug, "fact_count": topic_counts.get(t.slug, 0),
          "entities": [e for e, _ in topic_entities[t.slug].most_common(ENTITIES_PER_TOPIC)]}
-        for t in TOPICS
+        for t in topics
     ]
-    topics.sort(key=lambda row: row["fact_count"], reverse=True)
+    rows.sort(key=lambda row: row["fact_count"], reverse=True)
     return KnowledgeMap(
         total_facts=len(facts),
         sessions=sessions,
-        topics=topics,
+        topics=rows,
         entities=[{"name": n, "type": types.get(n, "other"), "fact_count": counts[n]} for n in top],
         gaps=gaps,
-        gap_topics=[t.label for t in TOPICS if topic_counts.get(t.slug, 0) == 0],
+        gap_topics=[t.label for t in topics if topic_counts.get(t.slug, 0) == 0],
         conflicts=conflicts,
     )

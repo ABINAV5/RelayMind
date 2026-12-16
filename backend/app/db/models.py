@@ -3,8 +3,9 @@
 KNOWLEDGE IS NOT STORED HERE. Every fact lives in Hindsight. These tables
 only hold exact, structured app records:
 
-- organizations / teams: who the customer is; each team owns one Hindsight bank
-- users: login identity + role (expert / successor / admin)
+- organizations / teams: who the customer is; each team owns one Hindsight bank and has a
+  department type (its topic checklist). Today each organisation has exactly one team.
+- users: login identity (email + scrypt password hash) + role (admin / expert / successor)
 - interview_sessions: session numbering for the Interviewer ("Session 4")
 - knowledge_gaps: questions the Answerer could not answer ("I don't know")
 - conflicts: old fact vs new fact, shown as alerts in the UI
@@ -30,6 +31,8 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
+    true,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -64,6 +67,9 @@ class Organization(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
     name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str | None] = mapped_column(Text)
+    # The public demo organisation (one-click demo logins). Real organisations are never demo.
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     teams: Mapped[list[Team]] = relationship(back_populates="organization")
@@ -78,6 +84,9 @@ class Team(Base):
     organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.id"))
     name: Mapped[str] = mapped_column(String(200))
     hindsight_bank_id: Mapped[str] = mapped_column(String(100), unique=True)
+    # Department type slug from data/departments.json (drives the topic checklist).
+    department: Mapped[str] = mapped_column(String(50), default="accounts-payable",
+                                            server_default="accounts-payable")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     organization: Mapped[Organization] = relationship(back_populates="teams")
@@ -93,8 +102,13 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(200))
     role: Mapped[Role] = mapped_column(Enum(Role, native_enum=False, length=20))
     job_title: Mapped[str | None] = mapped_column(String(200))
-    # Supabase Auth user id, set when login is wired up (deployment phase).
+    # Supabase Auth user id (unused: RelayMind issues its own login tokens).
     auth_id: Mapped[str | None] = mapped_column(String(64), unique=True)
+    # scrypt hash; NULL for demo users, who can only sign in through the demo login.
+    password_hash: Mapped[str | None] = mapped_column(String(255))
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     team: Mapped[Team] = relationship(back_populates="users")

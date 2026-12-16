@@ -148,13 +148,16 @@ class MemoryStore:
         )
 
     # ------------------------------------------------------------------ bank
-    def ensure_bank(self) -> None:
-        """Create the team memory bank if it does not exist yet (idempotent)."""
+    def ensure_bank(self, name: str | None = None, mission: str | None = None) -> None:
+        """Create the team memory bank if it does not exist yet (idempotent).
+
+        ``mission`` tells Hindsight what this bank is about (it guides fact extraction).
+        """
         try:
             self._client.create_bank(
                 bank_id=self.bank_id,
-                name="Accounts Payable team knowledge",
-                mission=(
+                name=name or "Accounts Payable team knowledge",
+                mission=mission or (
                     "Preserve the tribal knowledge of the Accounts Payable team of a "
                     "pharma company in Hyderabad: vendor quirks, GST/HSN rules, "
                     "payment processes, deadlines, systems and contacts."

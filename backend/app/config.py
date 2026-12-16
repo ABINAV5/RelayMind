@@ -7,7 +7,9 @@ current working directory.
 
 from __future__ import annotations
 
+import logging
 import os
+import secrets
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -37,6 +39,26 @@ class Settings:
     backend_host: str
     backend_port: int
     database_url: str
+    jwt_secret: str
+    token_hours: int
+    demo_enabled: bool  # one-click demo logins for the demo organisation
+    demo_anonymous: bool  # requests WITHOUT a token act as demo users (transition only)
+
+
+def _flag(name: str, default: bool) -> bool:
+    return os.getenv(name, str(default)).strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _jwt_secret() -> str:
+    """Secret for signing login tokens. Without one, a random per-process secret is used
+    (fine for local tests; everyone is logged out on restart). Always set it when deployed."""
+    secret = os.getenv("JWT_SECRET", "").strip()
+    if secret:
+        if len(secret) < 32:
+            raise ConfigError("JWT_SECRET must be at least 32 characters.")
+        return secret
+    logging.getLogger(__name__).warning("JWT_SECRET not set: using a temporary secret for this run.")
+    return secrets.token_urlsafe(48)
 
 
 def _require(name: str) -> str:
@@ -76,4 +98,8 @@ def get_settings() -> Settings:
         database_url=_resolve_database_url(
             os.getenv("DATABASE_URL", "sqlite:///./relaymind.db")
         ),
+        jwt_secret=_jwt_secret(),
+        token_hours=int(os.getenv("TOKEN_HOURS", "12")),
+        demo_enabled=_flag("DEMO_ENABLED", True),
+        demo_anonymous=_flag("DEMO_ANONYMOUS", False),
     )

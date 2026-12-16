@@ -13,14 +13,15 @@ Built for **HackwithHyderabad 4.0: "AI Agents That Learn Using Hindsight"**.
 |---|---|
 | 🎯 **Answer accuracy** | **20 / 20** test questions (incl. 3 "should say I don't know", 2 changed facts), avg **2.8 s** |
 | 🔎 **Retrieval** | **17 / 17** answerable questions recall the right fact *and* the right interview session |
-| 🧪 **Tests** | **93** automated backend tests + 7 frontend tests, no network needed |
+| 🏢 **Multi-organisation** | any team registers, picks one of **25 department types**, and gets a **private memory bank**; roles: admin · expert · successor |
+| 🧪 **Tests** | **120** automated backend tests (27 on security & isolation) + 7 frontend tests, no network needed |
 | 📄 **Docs** | [How Hindsight is used](docs/HINDSIGHT.md) · [Live demo script](docs/DEMO_SCRIPT.md) · [Demo data](backend/data/README.md) |
 
 ---
 
 ## 📌 Contents
 
-[Problem](#-the-problem) · [Solution](#-the-solution) · [Demo story](#-demo-story) ·
+[Problem](#-the-problem) · [Solution](#-the-solution) · [Organisations & security](#-organisations-roles--security) · [Demo story](#-demo-story) ·
 [Hindsight](#-how-hindsight-memory-is-used) · [Architecture](#-architecture) ·
 [API](#-api) · [Getting started](#-getting-started) · [Demo day](#-demo-day-checklist) ·
 [Quality](#-quality--evaluation) · [Structure](#-project-structure) · [Team](#-team-workflow) ·
@@ -57,6 +58,36 @@ The Ask page can answer the same question side by side:
 | Memory OFF (plain LLM) | Memory ON (Hindsight) |
 |---|---|
 | *"Invoices can be rejected for discrepancies in the amount, missing information or incorrect PO numbers. Contact the vendor's accounts department."* | *"Lakshmi Chemicals consistently uses the wrong HSN code 2915 instead of the correct 2905 for isopropyl alcohol. Correct it to 2905 in SAP B1 and add a note in the remarks before posting."* 📎 **Suresh · Session 4 · 20 Nov 2026** |
+
+---
+
+## 🏢 Organisations, Roles & Security
+
+Any team can use RelayMind for its own handover:
+
+1. An **admin registers the organisation** and picks what it does from **25 department types**
+   (Accounts Payable, Payroll, HR Operations, IT Support, Software Engineering, Customer Support,
+   Sales, Procurement, Warehouse, Manufacturing, Quality, Clinic Front Desk, Nursing, Pharmacy,
+   Retail Store, Restaurant Kitchen, School Administration, Banking Branch, Legal & Compliance…).
+   Each type has its own **topic checklist** ([departments.json](backend/data/departments.json)): it
+   decides what the Interviewer asks experts about and which questions are suggested to successors.
+2. The admin **adds members** (each gets a one-time temporary password and must change it):
+   - **Experts** (senior people) are interviewed by RelayMind on a topic they choose, or **share
+     freely** in their own words. Each expert sees only their own sessions.
+   - **Successors** (new joiners) ask questions, get suggestions for what's already known, and add updates.
+3. Typing or **🎤 speaking**: the mic uses the browser's free speech recognition.
+
+**Security:**
+- **Passwords:** hashed with scrypt.
+- **Login tokens:** signed JWTs with a 12-hour expiry. The user is re-checked on every request, so
+  deactivating a user locks them out immediately.
+- **Login attempts:** rate-limited, with a generic error that doesn't reveal whether an account exists.
+- **Organisation isolation:** **every** organisation has its own Hindsight memory bank, and the bank,
+  team and role are always taken from the logged-in user, never from the request. Tests check that
+  one organisation can't see another's members, gaps, sessions or knowledge.
+
+The **demo** (Deccan Pharma: Suresh and Anjali) is a separate, read-only organisation reached through
+one-click demo logins (`/auth/demo-login`). Set `DEMO_ENABLED=false` to hide it.
 
 ---
 
@@ -168,6 +199,9 @@ Interactive docs at `http://127.0.0.1:8000/docs` when the backend runs.
 | Endpoint | Purpose | Typical time |
 |---|---|---|
 | `GET /health` | OpenAI, Hindsight and database status | < 1 s (cached 30 s) |
+| `GET /auth/departments` · `POST /auth/register` · `POST /auth/login` · `POST /auth/demo-login` · `GET /auth/me` · `POST /auth/change-password` | organisations and login (public / logged in) | < 1 s |
+| `GET/PATCH /org` · `GET/POST /org/members` · `PATCH /org/members/{id}` · `POST /org/members/{id}/reset-password` | admin: organisation and members | < 1 s |
+| `GET /knowledge/topics` · `GET /knowledge/suggestions` · `GET /interview/sessions` | expert topic chooser, successor suggestions, my sessions | ~2 s |
 | `POST /ask` | `{question, use_memory}` → answer, `sources`, `known`, `confidence`, `gap_logged` | ~3 s |
 | `POST /interview/start` | start or resume the expert's next session → first question, covered/gap topics, open gaps | ~3 s |
 | `POST /interview/answer` | expert's answer → saved facts, contradictions, resolved gaps, next question | 3–5 s |
@@ -175,8 +209,11 @@ Interactive docs at `http://127.0.0.1:8000/docs` when the backend runs.
 | `POST /facts` | team member adds a fact → stored, replaced facts (conflicts) | 4–8 s |
 | `GET /knowledge/map` | topics, entities, open gaps, recent conflicts | ~2 s (first load ~7 s) |
 
-Errors are always JSON `{"detail": "…"}`: 422 invalid input · 404 unknown session/user ·
-409 session ended or double submit · 503 AI/memory service down · 500 unexpected.
+Every endpoint except health, departments, register, login and demo-login needs
+`Authorization: Bearer <token>`. Errors are always JSON `{"detail": "…"}`: 401 not logged in ·
+403 wrong role · 422 invalid input · 404 not found (or not in your organisation) · 409 conflict ·
+429 too many login attempts · 503 AI/memory service down · 500 unexpected.
+Full contract: [frontend/BACKEND_STATUS.md](frontend/BACKEND_STATUS.md).
 
 ---
 
@@ -204,6 +241,8 @@ Fill in `.env` (shared by backend and frontend, **never committed**):
 | `HINDSIGHT_URL` | `https://api.hindsight.ai` |
 | `HINDSIGHT_BANK_ID` | memory bank for the demo team (default `accounts-team`) |
 | `DATABASE_URL` | default `sqlite:///./relaymind.db`; Postgres URL for deployment |
+| `JWT_SECRET` | random secret (min 32 chars) that signs login tokens: `python -c "import secrets;print(secrets.token_urlsafe(48))"` |
+| `TOKEN_HOURS` / `DEMO_ENABLED` / `DEMO_ANONYMOUS` | login lifetime (12) · show the demo (true) · token-less requests act as demo users (**false** when deployed) |
 | `BACKEND_HOST` / `BACKEND_PORT` / `BACKEND_URL` | where the API runs / where the frontend finds it |
 
 ### 2. Backend
@@ -255,7 +294,8 @@ From `backend/`:
 
 | Command | What it checks | Latest result |
 |---|---|---|
-| `python -m pytest -q` | 93 unit and API tests with fake LLM and memory: agents, endpoints, bad input, services down, crashes, double submit, empty memory | ✅ 93 passed |
+| `python -m pytest -q` | 120 unit and API tests with fake LLM and memory: agents, endpoints, login, roles, **organisation isolation**, bad input, services down, crashes, double submit, empty memory | ✅ 120 passed |
+| `python -m scripts.org_check` | live: register a new IT-support org, add members, interview on a chosen topic, share freely, cited answer, and a second org can't see it (temporary DB + banks) | ✅ |
 | `python -m ruff check .` | lint | ✅ clean |
 | `python -m scripts.evaluate --mode recall` | Hindsight retrieval on 20 test questions | ✅ 17/17 |
 | `python -m scripts.evaluate --mode answer` | full answers vs expected terms and cited session | ✅ 20/20, 2.8 s avg |
@@ -284,13 +324,14 @@ RelayMind/
 │   │   ├── main.py             # FastAPI app, routers, JSON error handler
 │   │   ├── config.py           # settings from the root .env
 │   │   ├── agents/             # answerer · interviewer · updater · knowledge_map · topics (18-topic checklist)
-│   │   ├── api/                # ask · interview · facts · knowledge · health · deps (team resolution, input types)
+│   │   ├── api/                # auth · org · ask · interview · facts · knowledge · health · deps (login, roles, org isolation)
+│   │   ├── security.py         # scrypt passwords, JWT tokens, login rate limit
 │   │   ├── memory/client.py    # Hindsight wrapper: store_fact · recall · list_facts · reflect
 │   │   ├── llm/openai_client.py# retry · fallback · quota cool-down
 │   │   └── db/                 # SQLAlchemy models: orgs, teams, users, sessions, turns, gaps, conflicts
-│   ├── data/                   # Suresh's 5 interview sessions + 20 test questions
+│   ├── data/                   # departments.json (24 types) · demo: Suresh's 5 sessions + 20 test questions
 │   ├── scripts/                # seed_memory · evaluate · prepare_demo · check_connections · *_check
-│   └── tests/                  # 93 tests
+│   └── tests/                  # 120 tests
 └── frontend/                   # Streamlit: app.py, pages/ (Ask, Interview, Knowledge map), api_client.py
     └── BACKEND_STATUS.md       # live contract + change log between backend and frontend
 ```
@@ -325,7 +366,9 @@ RelayMind/
 | 6 | Frontend + Knowledge map, tested end to end | ✅ |
 | 7 | Testing & polish: 20/20, edge cases, lint, demo prep | ✅ |
 | 8 | Docs: README, Hindsight write-up, demo script | ✅ |
-| Next | Deployment (Render + Streamlit Cloud + Supabase), login with demo accounts, voice answers in interviews, `reflect`-based vendor summaries | ⬜ |
+| 9 | Organisations, login, roles, 25 department types, separate demo (backend) | ✅ |
+| 10 | v2 frontend: login/register/demo pages, role portals, mic input (specs in `frontend/`) | 🟡 in progress |
+| Next | Deployment (Render + Streamlit Cloud + Supabase Postgres), `reflect`-based summaries | ⬜ |
 
 ---
 

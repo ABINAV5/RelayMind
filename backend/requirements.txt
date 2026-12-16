@@ -7,6 +7,7 @@ hindsight-client>=1.3   # Hindsight memory SDK (https://hindsight.ai/oss/sdks/py
 openai>=1.50            # OpenAI SDK (LLM for the agents; Hindsight does its own embeddings)
 sqlalchemy>=2.0         # App database (SQLite locally, Supabase Postgres when deployed)
 psycopg[binary]>=3.2    # Postgres driver for Supabase
+pyjwt>=2.9              # login tokens (JWT); passwords use stdlib scrypt
 # --- dev / test ---
 pytest>=8.0
 httpx>=0.27             # needed by FastAPI's TestClient

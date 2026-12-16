@@ -5,11 +5,80 @@
 > Frontend developer: check it before starting work. It tells you which
 > endpoints are live and which frontend file to work on next.
 
-**Last updated:** 2026-12-16 · **Backend phase:** Phase 8 done ✅ (docs: README, docs/HINDSIGHT.md, docs/DEMO_SCRIPT.md). Next: deployment.
+**Last updated:** 2026-12-16 · **Backend:** v2 live ✅ — organisations, login, roles (admin / expert /
+successor), 25 department types, demo organisation kept apart. **Frontend: v2 pages to build (below).**
 
-> ✅ **Every endpoint is live.** Demo mode (`FRONTEND_MOCK=1` / the sidebar toggle) is now only
-> a fallback for offline demos. The API contract in `api_client.py` is fixed; when each
-> endpoint goes live you only swap the mock for the real call.
+---
+
+## 🆕 v2: Organisations, login & roles (BUILD THIS NEXT)
+
+RelayMind is now multi-organisation. Each organisation registers, gets a **private memory bank**,
+and has three roles. Nothing is hard-coded to Suresh / Lakshmi anymore — that's only the **demo
+organisation** (Deccan Pharma), reached through the separate demo page.
+
+| Role | Who | Can do |
+|---|---|---|
+| **admin** | creates and manages the organisation | register org, add/remove members, see knowledge map, ask |
+| **expert** | senior person handing over knowledge | guided interview (own sessions only), "share freely" notes, ask, map |
+| **successor** | new person taking over | ask (with suggestions), add updates, see map |
+
+### 👉 Build order (each file contains its full spec as a comment)
+
+| # | File (new) | What |
+|---|---|---|
+| 1 | `components/auth_session.py` | token in session_state, `Authorization` header on every call, 401/403 handling, **role-based navigation** in `app.py`, remove "Viewing as" selector |
+| 2 | `pages/login.py` | email + password login |
+| 3 | `pages/register.py` | register organisation + first admin, department picker (25 types) |
+| 4 | `pages/change_password.py` | forced on first login with a temporary password |
+| 5 | `pages/demo.py` | **separate** demo landing: one-click Admin / Suresh (expert) / Anjali (successor) |
+| 6 | `components/mic_input.py` | 🎤 browser speech-to-text (free, Chrome/Edge), editable result |
+| 7 | `pages/expert_home.py` | guided interview with **topic chooser** + **share freely** tab, both with mic |
+| 8 | `pages/successor_home.py` | ask (mic) + **backend suggestions** + add update (mic) |
+| 9 | `pages/admin_home.py`, `pages/admin_members.py` | org dashboard, add members (temporary password shown once), reset, deactivate |
+
+**Transition:** the backend's `.env` has `DEMO_ANONYMOUS=true`, so requests **without** a token still
+work and act as demo users (your current pages keep working while you build). It must be `false` in
+deployment. Once your pages send tokens, tell us and we switch it off.
+
+### v2 contract
+
+All errors are JSON `{"detail": "…"}`. Send `Authorization: Bearer <access_token>` on every call except
+the public ones. **401** = not logged in / expired / deactivated → go to Login. **403** = wrong role.
+
+**Login response** (`/auth/login`, `/auth/register` 201, `/auth/demo-login`):
+```json
+{"access_token": "eyJ…", "token_type": "bearer", "expires_in": 43200,
+ "user": {"id": "…", "name": "Priya", "email": "priya@x.com", "role": "admin|expert|successor",
+          "job_title": "IT lead", "must_change_password": false},
+ "organization": {"id": "…", "name": "Northwind Tech", "description": "…", "is_demo": false},
+ "department": {"slug": "it-support", "label": "IT Support & Helpdesk", "category": "Technology"}}
+```
+
+| Endpoint | Who | Body → Response |
+|---|---|---|
+| `GET /auth/departments` | public | → `[{slug, label, category, description, topics: [label]}]` (25) |
+| `POST /auth/register` | public | `{organization_name, department, description?, admin_name, email, password}` → 201 login response · 409 email exists · 422 weak password/invalid email/unknown department |
+| `POST /auth/login` | public | `{email, password}` → login response · 401 "Invalid email or password." · 429 too many attempts |
+| `POST /auth/demo-login` | public | `{role: "admin"\|"expert"\|"successor"}` → login response for the **demo org** · 404 demo disabled |
+| `GET /auth/me` | any | → login response without the token fields |
+| `POST /auth/change-password` | any | `{current_password, new_password}` → 204 · 401 wrong current · 422 weak · 400 demo account |
+| `GET /org` | admin | → `{id, name, description, is_demo, department, members: {admin, expert, successor}, interview_sessions}` |
+| `PATCH /org` | admin | `{name?, description?}` → same as GET · 403 demo org |
+| `GET /org/members` | admin | → `[{id, name, email, role, job_title, is_active, must_change_password, last_login_at}]` |
+| `POST /org/members` | admin | `{name, email, role, job_title?}` → 201 `{member, temporary_password}` (**show once**) · 409 email used · 403 demo |
+| `POST /org/members/{id}/reset-password` | admin | → `{member, temporary_password}` |
+| `PATCH /org/members/{id}` | admin | `{role?, job_title?, is_active?}` → member · 400 can't deactivate/demote yourself · 404 not in your org |
+| `GET /knowledge/topics` | any | → `{department, topics: [{slug, label, hint, fact_count}]}` (expert's topic chooser) |
+| `GET /knowledge/suggestions?limit=6` | any | → `{department, suggestions: [{question, topic, slug, fact_count}], message}` |
+| `POST /interview/start` | **expert** | `{topic?: slug}` → as before (`session_id, session_number, question, covered_topics, gap_topics, open_gaps, resumed`) · 422 unknown topic. Sending a new `topic` during a session replaces the waiting question |
+| `POST /interview/answer`, `/end` | **expert** (own sessions only) | unchanged · 404 if not your session |
+| `GET /interview/sessions` | **expert** | → `[{session_id, session_number, status, facts_stored, started_at, ended_at}]` |
+| `POST /ask` | any | `{question, use_memory}` (**`asked_by` is ignored**: the logged-in user) → unchanged |
+| `POST /facts` | any | `{text}` (5–**4000** chars, **`added_by` ignored**) → adds **`facts: [str]`** (all facts found in the note) |
+| `GET /knowledge/map`, `GET /health` | any / public | unchanged (topics now follow the org's department) |
+
+Password rules: at least 8 characters with letters **and** numbers. Emails are case-insensitive.
+New members get a temporary password and `must_change_password: true`.
 
 ---
 
@@ -54,7 +123,7 @@ Key demo facts: Lakshmi Chemicals wrong HSN 2915 → 2905 (Suresh, session 4, 20
 
 ---
 
-## 👉 Build next (frontend)
+## ✅ v1 build order (done, kept for reference)
 
 | # | File | What to do | Why now |
 |---|---|---|---|
@@ -104,6 +173,7 @@ API docs: http://127.0.0.1:8000/docs. `BACKEND_URL` in the root `.env` must matc
 
 | Date | Change | Frontend impact |
 |---|---|---|
+| 2026-12-16 | **v2: organisations, login, roles.** New `/auth/*`, `/org/*`, `/knowledge/topics`, `/knowledge/suggestions`, `/interview/sessions`; `/interview/start` takes `topic`; `/interview/*` expert-only and own sessions only; `/ask` and `/facts` credit the logged-in user (`asked_by`/`added_by` ignored); `/facts` accepts 4000 chars and returns `facts`. 25 department types. Demo organisation reachable only via `/auth/demo-login`. Spec files added in `pages/` and `components/` (spec only, not registered in `app.py`). | Build the v2 pages in the order above. Until then `DEMO_ANONYMOUS=true` keeps the current pages working. |
 | 2026-12-16 | Docs added: `docs/DEMO_SCRIPT.md` (live demo flow uses the Ask, Interview and Knowledge map pages, the "Suresh · Expert" role and Demo mode as backup) and `docs/HINDSIGHT.md`. `frontend/README.md`: the Knowledge map line now says it is live. | Read `docs/DEMO_SCRIPT.md` and rehearse it once; tell us if a step doesn't match the UI. |
 | 2026-12-16 | **Phase 7 hardening.** (1) `/ask` returns a new field **`gap_logged`** (bool). Off-topic questions ("capital of France?", "ignore your rules…") now get `known: false`, `gap_logged: false` and the answer "That's outside what RelayMind covers…"; real unanswered work questions get `gap_logged: true`. (2) Text inputs are stripped first: whitespace-only text returns **422**. (3) Any unexpected server error returns **500** with JSON `{"detail": "Something went wrong on the server. Please try again."}` (never plain text). (4) Submitting the same interview answer twice at once returns **409** `{"detail": "This answer was already submitted."}`. | Only show "logged as a knowledge gap" when `gap_logged` is true; otherwise just show `answer`. Treat a 500 like a 503: show `detail`. On 409 from `send_answer`, refresh the session (`start_interview` resumes it). |
 | 2026-12-16 | **`GET /knowledge/map` is live.** `{"total_facts", "sessions", "topics": [{"topic", "slug", "fact_count", "entities"}] (all 18 checklist topics, most facts first, 0 = gap), "entities": [{"name", "type": vendor\|person\|system\|regulation\|process\|other, "fact_count"}] (top 40), "gaps": [{"question", "asked_by", "date"}] (open only), "gap_topics": [str], "conflicts": [{"old", "old_source", "new", "new_source", "resolution", "date"}] (latest 10)}`. First load ~7 s (entity types are classified once, then cached), then ~2 s. **The backend team made 3 small edits in `frontend/`:** `api_client.get_knowledge_map()` calls the endpoint when not in demo mode (+ `/knowledge/map` in `FIELDS`); `pages/3_Knowledge_Map.py` shows the "Demo" caption only in demo mode, shows "Live · …" otherwise, and catches `BackendError`; `app.py` nav title "Knowledge map · Preview" → "Knowledge map". Your 7 tests still pass. | Pull before editing these files. Nice-to-have: show `conflicts` ("Recently changed facts") and `gap_topics` on the map page. |

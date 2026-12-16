@@ -13,6 +13,11 @@ os.environ.update(
         "HINDSIGHT_URL": "http://hindsight.invalid",
         "HINDSIGHT_BANK_ID": "test-bank",
         "DATABASE_URL": "sqlite:///:memory:",
+        "JWT_SECRET": "test-secret-for-signing-login-tokens-0123456789",
+        "DEMO_ENABLED": "true",
+        # Older API tests call endpoints without a token (acting as demo users).
+        # Auth tests switch this off to check that a token is required.
+        "DEMO_ANONYMOUS": "true",
     }
 )
 

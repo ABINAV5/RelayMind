@@ -1,8 +1,9 @@
-"""Interview endpoints (Interviewer agent). Contract shared with frontend/api_client.py.
+"""Interview endpoints (Interviewer agent). EXPERTS ONLY, each expert only sees their own sessions.
 
-POST /interview/start   -> start (or resume) a session with the expert, get the first question
-POST /interview/answer  -> send the expert's answer, get saved facts, contradictions, next question
-POST /interview/end     -> close the session, get a summary
+POST /interview/start     -> start (or resume) MY session, optionally on a topic I choose
+POST /interview/answer    -> send my answer, get saved facts, contradictions, next question
+POST /interview/end       -> close the session, get a summary
+GET  /interview/sessions  -> my past and current sessions
 """
 
 from __future__ import annotations
@@ -18,14 +19,13 @@ from sqlalchemy.orm import Session
 
 from app.agents.interviewer import InterviewContext, Interviewer
 from app.agents.topics import covered_labels, gap_labels, topic_coverage
-from app.api.deps import AnswerText, PersonName, TeamContext, get_current_team
+from app.api.deps import AnswerText, PersonName, Principal, TeamContext, require_expert
 from app.db.database import get_db
 from app.db.models import (
     Conflict,
     InterviewSession,
     InterviewTurn,
     KnowledgeGap,
-    Role,
     SessionStatus,
     User,
 )
@@ -39,7 +39,8 @@ MAX_OPEN_GAPS = 5
 
 # ------------------------------------------------------------------ schemas
 class StartRequest(BaseModel):
-    expert: PersonName = "Suresh"
+    expert: PersonName | None = None  # ignored: the expert is the logged-in user
+    topic: str | None = None  # optional topic slug (from GET /knowledge/topics) to talk about
 
 
 class StartResponse(BaseModel):
@@ -88,18 +89,10 @@ def build_interviewer(team: TeamContext) -> tuple[Interviewer, MemoryStore]:
     return Interviewer(OpenAIClient(), store), store
 
 
-def _expert(db: Session, team: TeamContext, name: str) -> User:
-    user = db.scalar(select(User).where(User.team_id == team.team_id, User.name == name,
-                                        User.role == Role.EXPERT))
-    if user is None:
-        raise HTTPException(status_code=404, detail=f"No expert named '{name}' in this team.")
-    return user
-
-
-def _session(db: Session, team: TeamContext, session_id: str) -> InterviewSession:
-    """Load a session, only if it belongs to the caller's team (org isolation)."""
+def _session(db: Session, expert: Principal, session_id: str) -> InterviewSession:
+    """Load a session only if it is THIS expert's, in their own organisation (404 otherwise)."""
     s = db.get(InterviewSession, session_id)
-    if s is None or s.team_id != team.team_id:
+    if s is None or s.team_id != expert.team.team_id or s.expert_id != expert.user_id:
         raise HTTPException(status_code=404, detail="Interview session not found.")
     return s
 
@@ -119,12 +112,13 @@ def _turns(db: Session, session: InterviewSession) -> list[InterviewTurn]:
 
 
 def _context(team: TeamContext, expert: User, session: InterviewSession, coverage: dict[str, int],
-             gaps: list[KnowledgeGap], turns: list[InterviewTurn]) -> InterviewContext:
+             gaps: list[KnowledgeGap], turns: list[InterviewTurn], focus_topic: str | None = None) -> InterviewContext:
     return InterviewContext(
         expert=expert.name, expert_title=expert.job_title, organization=team.organization_name,
         team=team.team_name, session_number=session.session_number, coverage=coverage,
         open_gaps=[g.question for g in gaps],
         history=[(t.question, t.answer) for t in turns if t.answer],
+        topics=team.dept.topics, focus_topic=focus_topic,
     )
 
 
@@ -135,23 +129,43 @@ def _service_error(exc: Exception) -> HTTPException:
 
 # ---------------------------------------------------------------- endpoints
 @router.post("/start", response_model=StartResponse)
-def start_interview(body: StartRequest, team: TeamContext = Depends(get_current_team),
+def start_interview(body: StartRequest, principal: Principal = Depends(require_expert),
                     db: Session = Depends(get_db)) -> StartResponse:
-    """Start the expert's next session, or resume the unfinished one."""
-    expert = _expert(db, team, body.expert)
+    """Start my next session, or resume my unfinished one.
+
+    With ``topic`` the session focuses on that topic (a resumed session's waiting question is
+    replaced by one on the chosen topic). Without it, RelayMind picks: open questions from
+    successors first, then topics with no knowledge yet.
+    """
+    team = principal.team
+    topics = team.dept.topics
+    if body.topic is not None and body.topic not in {t.slug for t in topics}:
+        raise HTTPException(status_code=422, detail="Unknown topic. Choose one from GET /knowledge/topics.")
+    expert = db.get(User, principal.user_id)
     interviewer, store = build_interviewer(team)
     try:
-        coverage = topic_coverage(store.list_facts())
+        coverage = topic_coverage(store.list_facts(), topics)
         gaps = _open_gaps(db, team)
 
         active = db.scalar(select(InterviewSession).where(
             InterviewSession.expert_id == expert.id, InterviewSession.status == SessionStatus.ACTIVE))
         if active is not None:
-            pending = next((t for t in reversed(_turns(db, active)) if t.answer is None), None)
-            if pending is not None:
+            turns = _turns(db, active)
+            pending = next((t for t in reversed(turns) if t.answer is None), None)
+            if pending is not None and body.topic is None:
                 return StartResponse(
                     session_id=active.id, session_number=active.session_number, question=pending.question,
-                    covered_topics=covered_labels(coverage), gap_topics=gap_labels(coverage),
+                    covered_topics=covered_labels(coverage, topics), gap_topics=gap_labels(coverage, topics),
+                    open_gaps=[g.question for g in gaps], resumed=True,
+                )
+            if pending is not None:  # expert switched topic: replace the waiting question
+                ctx = _context(team, expert, active, coverage, gaps, turns, focus_topic=body.topic)
+                highlights = store.recall(f"Most important things {expert.name} explained about {body.topic}")[:6]
+                pending.question, pending.topic = interviewer.opening_question(ctx, highlights)
+                db.commit()
+                return StartResponse(
+                    session_id=active.id, session_number=active.session_number, question=pending.question,
+                    covered_topics=covered_labels(coverage, topics), gap_topics=gap_labels(coverage, topics),
                     open_gaps=[g.question for g in gaps], resumed=True,
                 )
             session = active
@@ -160,7 +174,7 @@ def start_interview(body: StartRequest, team: TeamContext = Depends(get_current_
                              .where(InterviewSession.expert_id == expert.id)) or 0
             session = InterviewSession(team_id=team.team_id, expert_id=expert.id, session_number=last + 1)
 
-        ctx = _context(team, expert, session, coverage, gaps, [])
+        ctx = _context(team, expert, session, coverage, gaps, [], focus_topic=body.topic)
         highlights = store.recall(f"Most important things {expert.name} explained")[:6]
         question, topic = interviewer.opening_question(ctx, highlights)
     except (LLMError, MemoryError_) as exc:
@@ -174,16 +188,17 @@ def start_interview(body: StartRequest, team: TeamContext = Depends(get_current_
     db.commit()
     return StartResponse(
         session_id=session.id, session_number=session.session_number, question=question,
-        covered_topics=covered_labels(coverage), gap_topics=gap_labels(coverage),
+        covered_topics=covered_labels(coverage, topics), gap_topics=gap_labels(coverage, topics),
         open_gaps=[g.question for g in gaps], resumed=False,
     )
 
 
 @router.post("/answer", response_model=AnswerResponse)
-def answer_question(body: AnswerRequest, team: TeamContext = Depends(get_current_team),
+def answer_question(body: AnswerRequest, principal: Principal = Depends(require_expert),
                     db: Session = Depends(get_db)) -> AnswerResponse:
-    """Process the expert's answer to the pending question."""
-    session = _session(db, team, body.session_id)
+    """Process my answer to the waiting question."""
+    team = principal.team
+    session = _session(db, principal, body.session_id)
     if session.status != SessionStatus.ACTIVE:
         raise HTTPException(status_code=409, detail="This interview session has already ended.")
     turns = _turns(db, session)
@@ -194,7 +209,7 @@ def answer_question(body: AnswerRequest, team: TeamContext = Depends(get_current
 
     interviewer, store = build_interviewer(team)
     try:
-        coverage = topic_coverage(store.list_facts())
+        coverage = topic_coverage(store.list_facts(), team.dept.topics)
         gaps = _open_gaps(db, team)
         ctx = _context(team, expert, session, coverage, gaps, turns)
         result = interviewer.process_answer(ctx, pending.turn_number, pending.question, body.answer.strip())
@@ -230,16 +245,17 @@ def answer_question(body: AnswerRequest, team: TeamContext = Depends(get_current
         next_question=result.next_question,
         stored_facts=result.stored_facts,
         contradictions=[ContradictionOut(**vars(c)) for c in result.contradictions],
-        gap_topics=gap_labels(coverage),
+        gap_topics=gap_labels(coverage, team.dept.topics),
         resolved_gaps=[g.question for g in resolved],
     )
 
 
 @router.post("/end", response_model=EndResponse)
-def end_interview(body: EndRequest, team: TeamContext = Depends(get_current_team),
+def end_interview(body: EndRequest, principal: Principal = Depends(require_expert),
                   db: Session = Depends(get_db)) -> EndResponse:
-    """Close the session and summarise what was captured."""
-    session = _session(db, team, body.session_id)
+    """Close my session and summarise what was captured."""
+    team = principal.team
+    session = _session(db, principal, body.session_id)
     turns = _turns(db, session)
     expert = db.get(User, session.expert_id)
     if session.status == SessionStatus.ACTIVE:
@@ -260,3 +276,22 @@ def end_interview(body: EndRequest, team: TeamContext = Depends(get_current_team
     db.commit()
     return EndResponse(session_number=session.session_number, facts_stored=session.facts_stored,
                        summary=summary)
+
+
+class SessionOut(BaseModel):
+    session_id: str
+    session_number: int
+    status: str
+    facts_stored: int
+    started_at: str
+    ended_at: str | None
+
+
+@router.get("/sessions", response_model=list[SessionOut])
+def my_sessions(principal: Principal = Depends(require_expert), db: Session = Depends(get_db)) -> list[SessionOut]:
+    """My interview sessions, newest first."""
+    rows = db.scalars(select(InterviewSession).where(InterviewSession.expert_id == principal.user_id)
+                      .order_by(InterviewSession.session_number.desc())).all()
+    return [SessionOut(session_id=s.id, session_number=s.session_number, status=s.status.value,
+                       facts_stored=s.facts_stored, started_at=s.started_at.isoformat(),
+                       ended_at=s.ended_at.isoformat() if s.ended_at else None) for s in rows]

@@ -68,7 +68,7 @@ def client():
     ("/ask", {"question": "     "}),                      # whitespace only
     ("/ask", {"question": "x" * 1001}),                   # too long
     ("/facts", {"text": "   hi    "}),                    # too short after stripping
-    ("/facts", {"text": "x" * 2001}),
+    ("/facts", {"text": "x" * 4001}),
     ("/interview/answer", {"session_id": "s", "answer": "   "}),
     ("/interview/answer", {"session_id": "s", "answer": "x" * 4001}),
     ("/ask", {}),                                         # missing field

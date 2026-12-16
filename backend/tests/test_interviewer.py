@@ -212,10 +212,10 @@ def test_answer_after_end_is_rejected(api) -> None:
     assert c.post("/interview/answer", json={"session_id": sid, "answer": "x"}).status_code == 409
 
 
-def test_unknown_session_and_expert_are_404(api) -> None:
+def test_unknown_session_is_404_and_unknown_topic_422(api) -> None:
     c, _ = api
     assert c.post("/interview/answer", json={"session_id": "nope", "answer": "x"}).status_code == 404
-    assert c.post("/interview/start", json={"expert": "Anjali"}).status_code == 404  # not an expert
+    assert c.post("/interview/start", json={"topic": "not-a-topic"}).status_code == 422
 
 
 def test_llm_down_returns_503(api) -> None:

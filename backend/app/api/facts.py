@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.agents.updater import Updater
-from app.api.deps import FactText, PersonName, TeamContext, find_team_user, get_current_team
+from app.api.deps import FactText, PersonName, Principal, TeamContext, require_member
 from app.db.database import get_db
 from app.db.models import Conflict
 from app.llm.openai_client import LLMError, OpenAIClient
@@ -25,7 +25,7 @@ router = APIRouter(tags=["grow"])
 
 class FactRequest(BaseModel):
     text: FactText = Field(examples=["Lakshmi Chemicals' new billing contact is Ravi, extension 214."])
-    added_by: PersonName = "Anjali"
+    added_by: PersonName | None = None  # ignored: the author is the logged-in user
 
 
 class ConflictOut(BaseModel):
@@ -41,25 +41,26 @@ class FactResponse(BaseModel):
     topic: str | None
     entity: str | None
     conflicts: list[ConflictOut]
+    facts: list[str] = []  # every fact extracted from the note
 
 
 def build_updater(team: TeamContext) -> tuple[Updater, MemoryStore]:
     """Wire the Updater to the caller's team bank (overridden in tests)."""
     store = MemoryStore(bank_id=team.bank_id)
-    return Updater(OpenAIClient(), store, team.team_name, team.organization_name), store
+    return Updater(OpenAIClient(), store, team.team_name, team.organization_name, team.dept.topics), store
 
 
 @router.post("/facts", response_model=FactResponse)
-def add_fact(body: FactRequest, team: TeamContext = Depends(get_current_team),
+def add_fact(body: FactRequest, principal: Principal = Depends(require_member),
              db: Session = Depends(get_db)) -> FactResponse:
-    """Add a fact to team memory, flagging conflicts with older facts."""
-    user = find_team_user(db, team, body.added_by)
-    if user is None:
-        raise HTTPException(status_code=404, detail=f"No team member named '{body.added_by}'.")
+    """Add knowledge in your own words (successor updates, or an expert sharing freely).
 
+    The note is credited to the logged-in user and checked against older facts.
+    """
+    team = principal.team
     updater, store = build_updater(team)
     try:
-        result = updater.add_fact(body.text, user.name)
+        result = updater.add_fact(body.text, principal.name)
     except (LLMError, MemoryError_) as exc:
         logger.error("add_fact failed: %s", exc)
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -67,7 +68,7 @@ def add_fact(body: FactRequest, team: TeamContext = Depends(get_current_team),
         store.close()
 
     if result.stored and result.fact:
-        new_source = f"{user.name} · {date.today().isoformat()}"
+        new_source = f"{principal.name} · {date.today().isoformat()}"
         for c in result.conflicts:
             db.add(Conflict(team_id=team.team_id, old_fact=c.old, old_source=c.old_source,
                             new_fact=result.fact, new_source=new_source, resolution=c.resolution))
@@ -76,4 +77,5 @@ def add_fact(body: FactRequest, team: TeamContext = Depends(get_current_team),
     return FactResponse(
         stored=result.stored, message=result.message, fact=result.fact, topic=result.topic,
         entity=result.entity, conflicts=[ConflictOut(**vars(c)) for c in result.conflicts],
+        facts=result.facts,
     )

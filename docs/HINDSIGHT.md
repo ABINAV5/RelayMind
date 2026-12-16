@@ -37,9 +37,12 @@ flowchart LR
     TEAM -- "bank looked up server-side<br/>for every request" --> BANK
 ```
 
-- Each team has **its own memory bank** (`accounts-team` in the demo). Banks are created with a
-  mission describing the team's domain (`MemoryStore.ensure_bank` in
-  [`backend/app/memory/client.py`](../backend/app/memory/client.py)).
+- **Every registered organisation gets its own memory bank** (`org-<random id>`), created at
+  registration with a **mission** built from its department type and description, e.g. *"Preserve the
+  practical, undocumented knowledge of the IT Support & Helpdesk team at Northwind Tech…"*
+  ([`backend/app/api/auth.py`](../backend/app/api/auth.py)). The demo organisation uses `accounts-team`.
+- The department type's **topic checklist** (24 types, `backend/data/departments.json`) becomes the
+  `topic:*` tags: it drives gap detection, the expert's topic chooser and successor suggestions.
 - **Organisation isolation:** the bank used by a request is always resolved on the server from the
   caller's team ([`backend/app/api/deps.py`](../backend/app/api/deps.py)), never taken from the
   request. One company's knowledge can't be read by another, even with a crafted request.

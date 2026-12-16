@@ -30,7 +30,7 @@ from datetime import date
 from typing import Protocol
 
 from app.agents.answerer import clean_fact_text
-from app.agents.topics import TOPIC_BY_SLUG, checklist_for_prompt, normalize_topic
+from app.agents.topics import TOPICS, Topic, checklist_for_prompt, normalize_topic
 from app.llm.openai_client import LLMError
 from app.memory.client import FactSource, Memory
 
@@ -80,6 +80,8 @@ class InterviewContext:
     coverage: dict[str, int]
     open_gaps: list[str] = field(default_factory=list)
     history: list[tuple[str, str]] = field(default_factory=list)  # (question, answer)
+    topics: tuple[Topic, ...] = ()  # the organisation's department checklist (default: Accounts Payable)
+    focus_topic: str | None = None  # topic slug the expert chose to talk about, if any
 
 
 SYSTEM = """You are RelayMind's interviewer. You capture the undocumented, practical knowledge of
@@ -99,9 +101,8 @@ Some things {expert} said in earlier sessions:
 {highlights}
 
 Rules:
-- Start with a one-line welcome back to session {session}.
-- Ask about the most valuable thing NOT yet covered: an open successor question first, otherwise
-  a topic marked NOT COVERED.
+- Start with a one-line welcome to session {session} (a "welcome back" if there were earlier sessions).
+{focus_rule}
 - If natural, connect it to something said earlier ("Last time you mentioned X...").
 
 Return only JSON: {{"question": "...", "topic": "<checklist slug>"}}"""
@@ -168,9 +169,18 @@ class Interviewer:
     # ---------------------------------------------------------------- public
     def opening_question(self, ctx: InterviewContext, highlights: list[Memory]) -> tuple[str, str]:
         """First question of a session. Returns (question, topic slug)."""
+        focus = next((t for t in ctx.topics if t.slug == ctx.focus_topic), None)
+        focus_rule = (
+            f"- {ctx.expert} CHOSE to talk about \"{focus.label}\" ({focus.hint}). Ask the most useful "
+            "question on that topic that the existing facts don't answer yet."
+            if focus else
+            "- Ask about the most valuable thing NOT yet covered: an open successor question first, "
+            "otherwise a topic marked NOT COVERED."
+        )
         prompt = OPENING.format(
             session=ctx.session_number,
-            checklist=checklist_for_prompt(ctx.coverage),
+            focus_rule=focus_rule,
+            checklist=checklist_for_prompt(ctx.coverage, ctx.topics),
             gaps=_numbered(ctx.open_gaps) or "(none)",
             expert=ctx.expert,
             highlights="\n".join(f"- ({m.source_label}) {clean_fact_text(m.text)}" for m in highlights)
@@ -180,13 +190,13 @@ class Interviewer:
         question = str(data.get("question") or "").strip()
         if not question:
             raise LLMError("The AI couldn't prepare a question. Please try again.")
-        return question, normalize_topic(data.get("topic"))
+        return question, normalize_topic(data.get("topic"), ctx.topics)
 
     def process_answer(self, ctx: InterviewContext, turn_number: int, question: str, answer: str) -> TurnResult:
         """Analyse the expert's answer, store it in memory, and pick the next question."""
         related = self.memory.recall(f"{question}\n{answer}")[:RELATED_FACTS]
         prompt = TURN.format(
-            checklist=checklist_for_prompt(ctx.coverage),
+            checklist=checklist_for_prompt(ctx.coverage, ctx.topics),
             gaps=_numbered(ctx.open_gaps) or "(none)",
             facts=_numbered([f"({m.source_label}) {clean_fact_text(m.text)}" for m in related]) or "(none)",
             history="\n".join(f"Q: {q}\nA: {a}" for q, a in ctx.history[-4:]) or "(this is the first answer)",
@@ -197,7 +207,7 @@ class Interviewer:
         data = self._json(prompt, self._system(ctx))
 
         facts = [f.strip() for f in data.get("facts") or [] if isinstance(f, str) and f.strip()]
-        topic = normalize_topic(data.get("topic"))
+        topic = normalize_topic(data.get("topic"), ctx.topics)
         entity = (str(data["entity"]).strip() or None) if data.get("entity") else None
         contradictions = _contradictions(data.get("contradictions"), related, ctx.expert)
         resolved = [i - 1 for i in _ints(data.get("resolved_gaps")) if 1 <= i <= len(ctx.open_gaps)]
@@ -221,7 +231,7 @@ class Interviewer:
             contradictions=contradictions,
             resolved_gaps=resolved,
             next_question=next_question,
-            next_topic=normalize_topic(data.get("next_topic")),
+            next_topic=normalize_topic(data.get("next_topic"), ctx.topics),
         )
 
     def summarize(self, ctx: InterviewContext) -> str:
@@ -258,9 +268,10 @@ def _fallback_question(ctx: InterviewContext) -> str:
     """Safe next question if the LLM returns none: an open gap, else an uncovered topic."""
     if ctx.open_gaps:
         return f"Your successor asked: \"{ctx.open_gaps[0]}\" How should they handle that?"
+    labels = {t.slug: t.label for t in (ctx.topics or TOPICS)}
     for slug, count in ctx.coverage.items():
-        if count == 0:
-            return f"What should your successor know about {TOPIC_BY_SLUG[slug].label.lower()}?"
+        if count == 0 and slug in labels:
+            return f"What should your successor know about {labels[slug].lower()}?"
     return "Is there anything else your successor should know that we haven't covered yet?"
 
 
