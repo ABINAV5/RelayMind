@@ -5,12 +5,13 @@
 > Frontend developer: check it before starting work. It tells you which
 > endpoints are live and which frontend file to work on next.
 
-**Last updated:** 2026-12-16 · **Backend:** v2 live ✅ — organisations, login, roles (admin / expert /
-successor), 25 department types, demo organisation kept apart. **Frontend: v2 pages to build (below).**
+**Last updated:** 2026-12-17 · **v2 complete ✅** — backend and frontend connected and tested end to end
+(register → add members → forced password change → expert interview + share freely → successor cited
+answer → one-click demo). `DEMO_ANONYMOUS` is now **false**: every call needs a login token.
 
 ---
 
-## 🆕 v2: Organisations, login & roles (BUILD THIS NEXT)
+## 🆕 v2: Organisations, login & roles (built ✅)
 
 RelayMind is now multi-organisation. Each organisation registers, gets a **private memory bank**,
 and has three roles. Nothing is hard-coded to Suresh / Lakshmi anymore — that's only the **demo
@@ -173,6 +174,7 @@ API docs: http://127.0.0.1:8000/docs. `BACKEND_URL` in the root `.env` must matc
 
 | Date | Change | Frontend impact |
 |---|---|---|
+| 2026-12-17 | **v2 integrated and tested live** through the UI with a throw-away "QA Test Clinic" org (deleted afterwards): register (Healthcare → Clinic Front Desk), admin adds expert + successor (temporary passwords shown once), forced password change, expert interview on a chosen topic (5 facts), share freely (4 facts), successor Memory ON/OFF compare with a cited answer ("Dr. Ramesh · Session 1"), backend suggestions, one-click demo as Anjali. `DEMO_ANONYMOUS` switched to **false**. Backend team fixed the greeting in `components/ui.py` ("Welcome, Dr." → first name without titles). | Pull before editing `components/ui.py`. |
 | 2026-12-16 | **v2: organisations, login, roles.** New `/auth/*`, `/org/*`, `/knowledge/topics`, `/knowledge/suggestions`, `/interview/sessions`; `/interview/start` takes `topic`; `/interview/*` expert-only and own sessions only; `/ask` and `/facts` credit the logged-in user (`asked_by`/`added_by` ignored); `/facts` accepts 4000 chars and returns `facts`. 25 department types. Demo organisation reachable only via `/auth/demo-login`. Spec files added in `pages/` and `components/` (spec only, not registered in `app.py`). | Build the v2 pages in the order above. Until then `DEMO_ANONYMOUS=true` keeps the current pages working. |
 | 2026-12-16 | Docs added: `docs/DEMO_SCRIPT.md` (live demo flow uses the Ask, Interview and Knowledge map pages, the "Suresh · Expert" role and Demo mode as backup) and `docs/HINDSIGHT.md`. `frontend/README.md`: the Knowledge map line now says it is live. | Read `docs/DEMO_SCRIPT.md` and rehearse it once; tell us if a step doesn't match the UI. |
 | 2026-12-16 | **Phase 7 hardening.** (1) `/ask` returns a new field **`gap_logged`** (bool). Off-topic questions ("capital of France?", "ignore your rules…") now get `known: false`, `gap_logged: false` and the answer "That's outside what RelayMind covers…"; real unanswered work questions get `gap_logged: true`. (2) Text inputs are stripped first: whitespace-only text returns **422**. (3) Any unexpected server error returns **500** with JSON `{"detail": "Something went wrong on the server. Please try again."}` (never plain text). (4) Submitting the same interview answer twice at once returns **409** `{"detail": "This answer was already submitted."}`. | Only show "logged as a knowledge gap" when `gap_logged` is true; otherwise just show `answer`. Treat a 500 like a 503: show `detail`. On 409 from `send_answer`, refresh the session (`start_interview` resumes it). |

@@ -367,7 +367,7 @@ RelayMind/
 | 7 | Testing & polish: 20/20, edge cases, lint, demo prep | ✅ |
 | 8 | Docs: README, Hindsight write-up, demo script | ✅ |
 | 9 | Organisations, login, roles, 25 department types, separate demo (backend) | ✅ |
-| 10 | v2 frontend: login/register/demo pages, role portals, mic input (specs in `frontend/`) | 🟡 in progress |
+| 10 | v2 frontend: login/register/demo pages, role portals, mic input; integrated and tested end to end | ✅ |
 | Next | Deployment (Render + Streamlit Cloud + Supabase Postgres), `reflect`-based summaries | ⬜ |
 
 ---

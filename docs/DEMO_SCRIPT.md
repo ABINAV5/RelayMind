@@ -29,11 +29,13 @@ From `frontend/` (terminal 3):
 
 Checklist:
 - [ ] `prepare_demo` ends with **🎉 Demo ready** (all 3 smoke tests ✅).
-- [ ] Browser at http://localhost:8501, sidebar shows **Connected**, **Demo mode OFF**, viewing as **Anjali**.
+- [ ] Browser at http://localhost:8501 → **Try the demo** → **Enter as Anjali**. The sidebar shows
+      **Demo organization** and **Connected**. Keep a second browser window (or private window) logged
+      in as **Suresh** (Try the demo → Enter as Suresh), so you can switch roles without logging out.
 - [ ] Browser zoom ~110% so the room can read it. Close other tabs.
 - [ ] Keep this script open on a second screen. Copy-paste the answers below; don't type them live.
 
-> **Backup plan:** if the venue Wi-Fi or an API fails, switch on **Demo mode** in the sidebar. The
+> **Backup plan:** if the venue Wi-Fi or an API fails, use the **offline switch on the Try the demo page**. The
 > UI runs on built-in sample data with the same story (no network needed). Say: *"I'm switching to
 > the offline recording of the same flow."*
 
@@ -49,7 +51,8 @@ Checklist:
 > **Hindsight**, and answers the successor's questions with the source. Today: Suresh from Accounts
 > Payable is retiring, and Anjali has taken over."
 
-Show the **Overview** page briefly (Connected · `accounts-team`).
+Show the **Dashboard** briefly (90 facts, 15 of 18 topics covered). Optionally show the **Register** page:
+"any team can sign up and pick one of 25 department types; each organisation's memory is private".
 
 ---
 
@@ -91,7 +94,8 @@ Ask: **"Above what invoice value do I need the CFO's approval?"** (Compare can s
 *(Optional: ask "What is the capital of France?" → "That's outside what RelayMind covers." Off-topic
 questions are not logged.)*
 
-**3b. Interview Suresh.** Switch **Viewing as → Suresh**, open **Interview**, click **Start or resume interview**.
+**3b. Interview Suresh.** Switch to the **Suresh** window, open **Expert workspace → Guided interview**,
+keep **Let RelayMind choose**, click **Start or resume interview**. (The answer box has a 🎤 **Voice input** option.)
 
 > "This is session 6 with Suresh. Look at the first question: RelayMind opens with **Anjali's
 > unanswered question**, because memory has zero facts about imports and someone needs it. It's
@@ -121,7 +125,7 @@ Sorry, the 7th is correct. The 10th is only in March because of year-end.
 
 Click **End session**. The summary appears.
 
-**3d. Ask again.** Switch back to **Anjali**, open **Ask**, ask the customs question again.
+**3d. Ask again.** Switch back to the **Anjali** window, open **Ask RelayMind**, ask the customs question again.
 
 > "A few minutes ago: 'I don't know.' Now there's a specific answer (ICEGATE, Mehta Clearing,
 > Rakesh) cited to **Suresh, session 6**. That's the agent learning over time, using Hindsight
@@ -131,7 +135,7 @@ Click **End session**. The summary appears.
 
 ## 4. Knowledge keeps growing (1 min)
 
-On **Ask**, expand **Add new knowledge** and paste (as Anjali):
+On **Ask RelayMind**, expand **Add an update** and paste (as Anjali):
 
 ```
 Lakshmi Chemicals has a new billing contact: Ravi, extension 214. Kiran left last month.

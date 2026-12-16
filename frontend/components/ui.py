@@ -7,6 +7,17 @@ def esc(value):
     return escape(str(value))
 
 
+TITLES = {"dr", "dr.", "mr", "mr.", "mrs", "mrs.", "ms", "ms.", "prof", "prof."}
+
+
+def first_name(name):
+    """First name for greetings, skipping titles ("Dr. Ramesh" -> "Ramesh")."""
+    parts = name.split()
+    while len(parts) > 1 and parts[0].lower() in TITLES:
+        parts = parts[1:]
+    return parts[0] if parts else name
+
+
 def heading(title, subtitle):
     st.title(title, anchor=False)
     st.caption(subtitle)
@@ -49,7 +60,7 @@ def dashboard():
     role = user["role"]
     left, right = st.columns([2, 1], vertical_alignment="center")
     with left:
-        heading("Welcome, " + user["name"].split()[0], "Here’s what your team has captured so far.")
+        heading("Welcome, " + first_name(user["name"]), "Here’s what your team has captured so far.")
     with right:
         dest = "expert" if role == "expert" else "ask"
         if st.button("Start interview" if dest == "expert" else "Ask a question",
