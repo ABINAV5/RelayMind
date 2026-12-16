@@ -111,6 +111,8 @@ def render():
         if any(r.get("gap_logged") for r in results.values()):
             api.refresh()
         history.insert(0, (question, modes, results))
+        state["clear_question"] = True  # empty the box for the next question
+        st.rerun()
     elif history:
         display(*history[0], fresh=True)
     if len(history) > 1:

@@ -50,9 +50,10 @@ def editor(key, label, placeholder, limit=4000):
     s = st.session_state
     if s.pop("clear_" + key, False):
         s[key] = ""
+        s.pop(key + "_mic", None)  # also reset the recorder, so the old clip disappears
     with st.expander("Voice input", icon=":material/mic:"):
-        st.caption("Press the mic, speak, then press stop. The text appears below for you to check before "
-                   "sending. Works in any modern browser (allow microphone access when asked).")
+        st.caption("Press the mic, speak, then press stop. Your words replace the text in the box below, "
+                   "so check them before sending. Works in any modern browser (allow microphone access).")
         names = list(LANGS)
         lang_key = key + "_language"
         if lang_key not in s and s.get("voice_language_pref") in names:
@@ -61,6 +62,6 @@ def editor(key, label, placeholder, limit=4000):
                             on_change=lambda: s.__setitem__("voice_language_pref", s[lang_key]))
         transcript = mic_text(key + "_mic", LANGS[lang])
         if transcript:
-            s[key] = (s.get(key, "") + " " + transcript).strip()[:limit]
-            st.success("Added to the box below. Please check it before sending.")
+            s[key] = transcript.strip()[:limit]  # a new recording REPLACES the box (no leftovers)
+            st.success("Your words are in the box below. Please check them before sending.")
     return st.text_area(label, key=key, placeholder=placeholder, height=105, max_chars=limit).strip()

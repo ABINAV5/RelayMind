@@ -1,11 +1,13 @@
 from pathlib import Path
 import streamlit as st
 import api_client as api
-from components.auth_session import logout
+from components.auth_session import logout, restore, sync_cookie
 from components.ui import dashboard, esc
 
 st.set_page_config(page_title="RelayMind", page_icon=":material/hub:", layout="wide", initial_sidebar_state="expanded")
 s = st.session_state
+restore()  # stay logged in after a page refresh
+sync_cookie()
 auth = s.get("auth")
 role = auth["user"]["role"] if auth else "guest"
 forced = auth and auth["user"]["must_change_password"]
