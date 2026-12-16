@@ -13,8 +13,10 @@ logged-in user from the auth token and return *their* team.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Annotated
 
 from fastapi import Depends, HTTPException
+from pydantic import StringConstraints
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -49,3 +51,10 @@ def get_current_team(db: Session = Depends(get_db)) -> TeamContext:
 def find_team_user(db: Session, team: TeamContext, name: str) -> User | None:
     """Find a user by display name, only within the caller's team."""
     return db.scalar(select(User).where(User.team_id == team.team_id, User.name == name))
+
+
+# Text inputs: surrounding whitespace is stripped BEFORE length checks, so "   " is rejected.
+Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=1000)]
+AnswerText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+FactText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=2000)]
+PersonName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]

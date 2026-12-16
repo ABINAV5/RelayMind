@@ -12,7 +12,7 @@ import warnings
 from hindsight_client import Hindsight
 
 from app.config import ConfigError, get_settings
-from app.llm.openai_client import OpenAIClient, LLMError
+from app.llm.openai_client import LLMError, OpenAIClient
 
 logging.disable(logging.WARNING)
 warnings.filterwarnings("ignore")

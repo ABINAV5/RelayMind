@@ -24,7 +24,7 @@ import time
 from pathlib import Path
 
 from app.agents.answerer import Answerer
-from app.llm.openai_client import OpenAIClient, LLMError
+from app.llm.openai_client import LLMError, OpenAIClient
 from app.memory.client import Memory, MemoryStore
 
 logging.disable(logging.WARNING)

@@ -114,7 +114,8 @@ def api(monkeypatch: pytest.MonkeyPatch):
 def test_post_facts_logs_conflict(api) -> None:
     c, state = api
     state["llm"] = FakeLLM(decision())
-    body = c.post("/facts", json={"text": "Lakshmi's new billing contact is Ravi, ext 214", "added_by": "Anjali"}).json()
+    note = {"text": "Lakshmi's new billing contact is Ravi, ext 214", "added_by": "Anjali"}
+    body = c.post("/facts", json=note).json()
     assert body["stored"] is True and body["conflicts"][0]["old_source"] == "Suresh · Session 2 · 2026-11-06"
     with SessionLocal() as db:
         row = db.scalar(select(Conflict))

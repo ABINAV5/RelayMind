@@ -23,6 +23,7 @@ SDK reference: https://hindsight.ai/oss/sdks/python
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -299,12 +300,10 @@ class MemoryStore:
 
     def close(self) -> None:
         """Close the underlying HTTP session."""
-        try:
+        with contextlib.suppress(Exception):  # best-effort
             self._client.close()
-        except Exception:  # best-effort
-            pass
 
-    def __enter__(self) -> "MemoryStore":
+    def __enter__(self) -> MemoryStore:
         return self
 
     def __exit__(self, *exc_info: object) -> None:

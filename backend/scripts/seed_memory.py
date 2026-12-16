@@ -18,10 +18,11 @@ Run from the backend folder:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import logging
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import select
@@ -55,7 +56,7 @@ def turn_content(expert: str, turn: dict) -> str:
 
 def record_session(db, session: dict, team_id: str, expert_id: str) -> None:
     """Upsert the interview session row so session numbering continues correctly."""
-    started = datetime.fromisoformat(session["date"]).replace(hour=11, tzinfo=timezone.utc)
+    started = datetime.fromisoformat(session["date"]).replace(hour=11, tzinfo=UTC)
     row = db.scalar(
         select(InterviewSession).where(
             InterviewSession.expert_id == expert_id,
@@ -109,15 +110,13 @@ def main() -> int:
                 print("Clearing live interviews, knowledge gaps and conflicts (--reset) ...")
                 reset_app_data(db, team.id)
                 print("Deleting existing bank (--reset) ...")
-                try:
+                with contextlib.suppress(MemoryError_):  # bank may not exist yet
                     store.delete_bank()
-                except MemoryError_:
-                    pass  # bank didn't exist
             store.ensure_bank()
 
             done, t_start = 0, time.perf_counter()
             for s in sessions:
-                date = datetime.fromisoformat(s["date"]).replace(hour=11, tzinfo=timezone.utc)
+                date = datetime.fromisoformat(s["date"]).replace(hour=11, tzinfo=UTC)
                 print(f"\nSession {s['session']} ({s['date']}): {s['title']}")
                 for i, turn in enumerate(s["turns"], start=1):
                     store.store_fact(

@@ -50,7 +50,13 @@ class FakeLLM:
 
     def generate(self, prompt, system=None, temperature=0.2, json_output=False):
         self.calls.append({"prompt": prompt, "system": system, "json": json_output})
+        if not self.responses and "in_scope" in prompt:
+            return '{"in_scope": true}'  # default scope check: a work question
         return self.responses.pop(0)
+
+    @property
+    def answer_calls(self) -> list[dict]:
+        return [c for c in self.calls if "in_scope" not in c["prompt"]]
 
 
 def decision(**kw) -> str:
@@ -81,18 +87,18 @@ def test_prompt_contains_only_numbered_facts_and_sources() -> None:
     assert "Accounts Payable team at Deccan Pharma" in call["system"]
 
 
-def test_no_memories_means_unknown_without_calling_llm() -> None:
+def test_no_memories_means_unknown_without_answer_call() -> None:
     llm = FakeLLM()
     r = make(llm, []).answer("What is the maternity leave policy?")
-    assert not r.known and r.answer == UNKNOWN_ANSWER and r.sources == []
-    assert llm.calls == []
+    assert not r.known and r.answer == UNKNOWN_ANSWER and r.sources == [] and r.log_gap
+    assert llm.answer_calls == []  # only the small scope check ran
 
 
 def test_unrelated_low_similarity_facts_are_filtered_out() -> None:
     weak = Memory(id="w", type="world", semantic=0.30, text="Payment run is every Friday.", metadata={})
     llm = FakeLLM()
     assert not make(llm, [weak]).answer("Canteen timings?").known
-    assert llm.calls == []
+    assert llm.answer_calls == []
 
 
 def test_llm_says_facts_do_not_answer() -> None:
@@ -130,6 +136,28 @@ def test_superseded_fact_is_appended_with_its_source() -> None:
     assert '"The ageing report goes to the CFO on the 5th."' in r.answer
     assert "(Session 1, 2026-11-03)" in r.answer
     assert [s.session for s in r.sources] == [5, 1]
+
+
+def test_off_topic_question_is_refused_and_not_logged() -> None:
+    llm = FakeLLM(decision(known=False, used_facts=[]), '{"in_scope": false}')
+    r = make(llm, [HSN_FACT]).answer("What is the capital of France?")
+    assert not r.known and not r.log_gap and r.answer.startswith("That's outside what RelayMind covers")
+
+
+def test_unknown_work_question_is_logged_as_gap() -> None:
+    r = make(FakeLLM(decision(known=False, used_facts=[])), [HSN_FACT]).answer("Lakshmi bank account?")
+    assert r.log_gap
+
+
+def test_scope_check_failure_keeps_the_question() -> None:
+    class ScopeDown(FakeLLM):
+        def generate(self, prompt, *a, **k):
+            if "in_scope" in prompt:
+                raise LLMError("down")
+            return super().generate(prompt, *a, **k)
+
+    r = make(ScopeDown(), []).answer("How do I pay customs duty?")
+    assert r.log_gap and r.answer == UNKNOWN_ANSWER
 
 
 def test_memory_off_is_plain_llm() -> None:
@@ -182,7 +210,7 @@ def test_ask_endpoint_logs_knowledge_gap(client) -> None:
     c, build = client
     build.facts, build.llm = [], FakeLLM()
     body = c.post("/ask", json={"question": "What is the maternity leave policy?", "asked_by": "Anjali"}).json()
-    assert body["known"] is False
+    assert body["known"] is False and body["gap_logged"] is True
     with SessionLocal() as db:
         gap = db.scalar(select(KnowledgeGap))
         assert gap.question == "What is the maternity leave policy?" and gap.asked_by_id is not None
@@ -198,6 +226,14 @@ def test_ask_endpoint_llm_down_returns_503(client) -> None:
     build.facts, build.llm = [HSN_FACT], DownLLM()
     resp = c.post("/ask", json={"question": "HSN for Lakshmi?"})
     assert resp.status_code == 503 and "unavailable" in resp.json()["detail"]
+
+
+def test_ask_endpoint_does_not_log_off_topic(client) -> None:
+    c, build = client
+    build.facts, build.llm = [HSN_FACT], FakeLLM(decision(known=False, used_facts=[]), '{"in_scope": false}')
+    assert c.post("/ask", json={"question": "Capital of France?"}).json()["known"] is False
+    with SessionLocal() as db:
+        assert db.scalar(select(KnowledgeGap)) is None
 
 
 def test_ask_endpoint_validates_question(client) -> None:

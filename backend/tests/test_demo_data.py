@@ -19,7 +19,7 @@ def test_five_sessions_in_order() -> None:
 def test_every_turn_is_complete() -> None:
     for s in load_sessions():
         for turn in s["turns"]:
-            assert REQUIRED_TURN_KEYS <= turn.keys(), (s["session"], turn)
+            assert turn.keys() >= REQUIRED_TURN_KEYS, (s["session"], turn)
             assert all(turn[k].strip() for k in REQUIRED_TURN_KEYS)
 
 

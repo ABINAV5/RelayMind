@@ -13,10 +13,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.agents.answerer import Answerer
-from app.api.deps import TeamContext, find_team_user, get_current_team
+from app.api.deps import PersonName, Question, TeamContext, find_team_user, get_current_team
 from app.db.database import get_db
 from app.db.models import KnowledgeGap
-from app.llm.openai_client import OpenAIClient, LLMError
+from app.llm.openai_client import LLMError, OpenAIClient
 from app.memory.client import MemoryError_, MemoryStore
 
 logger = logging.getLogger(__name__)
@@ -24,9 +24,9 @@ router = APIRouter(tags=["answer"])
 
 
 class AskRequest(BaseModel):
-    question: str = Field(min_length=3, max_length=1000, examples=["Why was the Lakshmi Chemicals invoice rejected?"])
+    question: Question = Field(examples=["Why was the Lakshmi Chemicals invoice rejected?"])
     use_memory: bool = True
-    asked_by: str = Field(default="Anjali", max_length=200)
+    asked_by: PersonName = "Anjali"
 
 
 class SourceOut(BaseModel):
@@ -42,6 +42,7 @@ class AskResponse(BaseModel):
     known: bool
     confidence: Literal["high", "medium", "low"]
     sources: list[SourceOut]
+    gap_logged: bool = False  # true: unanswered work question saved for the next interview
 
 
 def build_answerer(team: TeamContext) -> tuple[Answerer, MemoryStore]:
@@ -66,7 +67,7 @@ def ask(
     finally:
         store.close()
 
-    if result.use_memory and not result.known:
+    if result.log_gap:
         user = find_team_user(db, team, body.asked_by)
         db.add(KnowledgeGap(team_id=team.team_id, question=body.question.strip(),
                             asked_by_id=user.id if user else None))
@@ -78,4 +79,5 @@ def ask(
         known=result.known,
         confidence=result.confidence,
         sources=[SourceOut(**vars(s)) for s in result.sources],
+        gap_logged=result.log_gap,
     )

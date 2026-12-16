@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import enum
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import (
     Boolean,
@@ -39,14 +39,14 @@ def _uuid() -> str:
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Base(DeclarativeBase):
     """Base class for all tables."""
 
 
-class Role(str, enum.Enum):
+class Role(enum.StrEnum):
     """What a user does in RelayMind."""
 
     EXPERT = "expert"  # the leaving employee who is interviewed (Suresh)
@@ -54,7 +54,7 @@ class Role(str, enum.Enum):
     ADMIN = "admin"  # manages the team
 
 
-class SessionStatus(str, enum.Enum):
+class SessionStatus(enum.StrEnum):
     ACTIVE = "active"
     ENDED = "ended"
 

@@ -1,0 +1,8 @@
+# Lint settings for the backend: python -m ruff check .
+line-length = 120
+target-version = "py311"
+extend-exclude = ["venv"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+ignore = ["B008"]  # FastAPI's Depends() in default arguments is the intended pattern

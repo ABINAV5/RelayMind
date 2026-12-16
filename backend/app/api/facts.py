@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.agents.updater import Updater
-from app.api.deps import TeamContext, find_team_user, get_current_team
+from app.api.deps import FactText, PersonName, TeamContext, find_team_user, get_current_team
 from app.db.database import get_db
 from app.db.models import Conflict
 from app.llm.openai_client import LLMError, OpenAIClient
@@ -24,9 +24,8 @@ router = APIRouter(tags=["grow"])
 
 
 class FactRequest(BaseModel):
-    text: str = Field(min_length=5, max_length=2000,
-                      examples=["Lakshmi Chemicals' new billing contact is Ravi, extension 214."])
-    added_by: str = Field(default="Anjali", max_length=200)
+    text: FactText = Field(examples=["Lakshmi Chemicals' new billing contact is Ravi, extension 214."])
+    added_by: PersonName = "Anjali"
 
 
 class ConflictOut(BaseModel):

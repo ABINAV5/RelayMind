@@ -8,16 +8,17 @@ POST /interview/end     -> close the session, get a summary
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.agents.interviewer import InterviewContext, Interviewer
 from app.agents.topics import covered_labels, gap_labels, topic_coverage
-from app.api.deps import TeamContext, get_current_team
+from app.api.deps import AnswerText, PersonName, TeamContext, get_current_team
 from app.db.database import get_db
 from app.db.models import (
     Conflict,
@@ -38,7 +39,7 @@ MAX_OPEN_GAPS = 5
 
 # ------------------------------------------------------------------ schemas
 class StartRequest(BaseModel):
-    expert: str = Field(default="Suresh", max_length=200)
+    expert: PersonName = "Suresh"
 
 
 class StartResponse(BaseModel):
@@ -53,7 +54,7 @@ class StartResponse(BaseModel):
 
 class AnswerRequest(BaseModel):
     session_id: str
-    answer: str = Field(min_length=1, max_length=4000)
+    answer: AnswerText
 
 
 class ContradictionOut(BaseModel):
@@ -202,7 +203,7 @@ def answer_question(body: AnswerRequest, team: TeamContext = Depends(get_current
     finally:
         store.close()
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     pending.answer, pending.answered_at = body.answer.strip(), now
     pending.topic, pending.entity = result.topic, result.entity
     pending.facts_extracted = len(result.stored_facts)
@@ -216,7 +217,12 @@ def answer_question(body: AnswerRequest, team: TeamContext = Depends(get_current
     resolved = [gaps[i] for i in result.resolved_gaps]
     for gap in resolved:
         gap.resolved = True
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        # Same answer submitted twice at once (double click): the other request won.
+        db.rollback()
+        raise HTTPException(status_code=409, detail="This answer was already submitted.") from exc
 
     if result.stored_facts and result.topic in coverage:
         coverage[result.topic] += 1
@@ -241,7 +247,7 @@ def end_interview(body: EndRequest, team: TeamContext = Depends(get_current_team
         for t in turns:
             if t.answer is None:
                 db.delete(t)
-        session.status, session.ended_at = SessionStatus.ENDED, datetime.now(timezone.utc)
+        session.status, session.ended_at = SessionStatus.ENDED, datetime.now(UTC)
 
     interviewer, store = build_interviewer(team)
     try:

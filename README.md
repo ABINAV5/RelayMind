@@ -246,6 +246,27 @@ backend is reachable; the **Demo mode** toggle runs the UI on sample data withou
 
 ---
 
+## 🎬 Demo Day Checklist
+
+Run from `backend/` about 10 minutes before presenting:
+
+```bash
+python -m pytest -q                                   # 93 tests, no network
+python -m scripts.evaluate --mode answer              # 20/20 expected, ~3 s per answer
+python -m scripts.prepare_demo                        # shows what a reset would erase
+python -m scripts.prepare_demo --yes --warm http://127.0.0.1:8000   # reset + reload + smoke test + warm up
+```
+
+`prepare_demo` checks both API keys, resets the memory bank, reloads Suresh's 5 sessions,
+and checks the three demo moments: the Lakshmi Chemicals HSN answer citing session 4, the
+updated CFO limit showing old and new values, and an unknown question being logged as a gap.
+It never erases live data without `--yes`.
+
+**Quality checks:** `python -m ruff check .` (lint) · `python -m scripts.interview_check` and
+`python -m scripts.updater_check` (live agent checks on throw-away banks).
+
+---
+
 ## 👥 Team Workflow
 
 We are a team of three. Each person owns a separate area so we rarely touch the same files.
@@ -283,7 +304,7 @@ We are a team of three. Each person owns a separate area so we rarely touch the 
 | 4 | Interviewer agent — follow-ups, gap detection, contradiction detection, closes successor's knowledge gaps | ✅ Done |
 | 5 | Updater — add new facts, flag conflicts (newer wins, history kept) | ✅ Done |
 | 6 | Frontend — Interview mode, Ask mode, Knowledge map; `GET /knowledge/map`; tested end to end | ✅ Done |
-| 7 | Testing & polish — evaluation, edge cases, error handling | ⬜ Not started |
+| 7 | Testing & polish — 20/20 on the test set, edge cases, error handling, lint, demo prep script | ✅ Done |
 | 8 | Docs — final README, architecture, demo script and video | ⬜ Not started |
 
 ---

@@ -19,7 +19,7 @@ import time
 from dataclasses import replace
 
 from app.config import ConfigError, get_settings
-from app.llm.openai_client import OpenAIClient, LLMError
+from app.llm.openai_client import LLMError, OpenAIClient
 from app.memory.client import FactSource, MemoryError_, MemoryStore
 
 TEST_BANK = "relaymind-phase1-proof"
