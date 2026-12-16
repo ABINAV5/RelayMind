@@ -1,39 +1,65 @@
-body, .stApp, input, textarea, button {font-family:"Segoe UI",sans-serif}
-.stMainBlockContainer {max-width:1280px;padding:3.8rem 5% 4rem}
-[data-testid=stHeader] {background:transparent; height:3rem}
-[data-testid=stSidebarUserContent] {padding-top:1.4rem}
-[data-testid=stSidebar] {min-width:16rem;max-width:18rem}
-[data-testid=stSidebar] [data-testid=stPageLink-NavLink] {padding:.8rem 1rem;border-radius:10px}
-[data-testid=stSidebar] a[aria-current=page], [data-testid=stSidebar] a[aria-current=true] {background:#20474e;color:#81efd4}
-[data-testid=stSidebar] hr {margin:12px 0;border-color:#33505b}
-.brand {display:flex;align-items:center;gap:11px;font-size:24px;font-weight:700;letter-spacing:-1px}
-.mark {display:grid;place-items:center;width:38px;height:38px;background:#76e6c7;border-radius:12px}
-.kicker {font-size:11px;font-weight:700;letter-spacing:1.65px;color:#57717d;text-transform:uppercase}
-[data-testid=stSidebar] .kicker {color:#9cb8bf;margin-top:20px}
-h1,h2,h3 {letter-spacing:-.035em}
-h1 {font-size:clamp(30px,3vw,42px);padding:0 0 6px}
-h3 {font-size:20px}
-.hero {background:radial-gradient(ellipse at 85% 110%,#147a73,transparent 62%),linear-gradient(105deg,#102d39,#123c48);position:relative;overflow:hidden;border-radius:22px;padding:clamp(24px,4vw,52px);color:white}
-.hero img {position:absolute;width:56%;height:100%;right:0;top:0}
-.hero strong {display:block;position:relative;font-size:clamp(32px,3.6vw,54px);line-height:1.08;letter-spacing:-.048em;margin:20px 0}
-.hero .kicker,.hero em {color:#89f0cf;font-style:normal}
-.hero small {display:block;position:relative;color:#d3e4e9;max-width:53%;font-size:15px;line-height:1.6}
-[data-testid=stMain] [data-testid=stVerticalBlockBorderWrapper]>div:first-child {border-radius:16px}
-[data-testid=stMain] [data-testid=stVerticalBlock][style*="border:"], [data-testid=stMetric], [data-testid=stExpander] details, [data-testid=stForm] {background:white}
-[data-testid=stMetric] {padding:16px 20px;border:1px solid #dce5e8;border-radius:15px}
-[data-testid=stMetricValue] {font-weight:650;letter-spacing:-1px}
-[data-testid=stMetricLabel] p {color:#546c79}
-.stButton button, .stFormSubmitButton button {min-height:43px;font-weight:600}
-[data-testid=stMain] [data-testid=stPageLink-NavLink] {color:#067267;font-weight:600;padding:5px 0}
-.st-key-memory {background:#e2f7ee;border-radius:16px}
-.st-key-generic {background:#edf1f5;border-radius:16px}
-[data-testid=stMain] [data-testid=stChatMessage] {background:white;border:1px solid #dce6e8}
-@media(max-width:760px){.hero img{opacity:.28;width:100%}.hero small{max-width:100%}.stMainBlockContainer{padding:3.6rem 1rem}.hero .kicker{position:relative}}
+body,.stApp,button,input,textarea{font-family:Inter,"Segoe UI",sans-serif}
+.stMainBlockContainer{max-width:1190px;padding:3.4rem 4.5% 5rem}
+[data-testid=stHeader]{background:transparent;height:2.6rem}
+[data-testid=stSidebarUserContent]{padding:0 12px}
+[data-testid=stSidebar]{background:#111827}
+.brand{display:flex;align-items:center;gap:11px;color:#fff;font-size:18px;letter-spacing:-.6px;font-weight:750;padding:5px 7px 18px}
+.brand b{display:grid;place-items:center;width:37px;height:37px;background:#b0ef37;color:#111827;border-radius:11px;font-size:21px}
+.brand small{display:block;color:#b4f148;font-size:12px;font-weight:500;letter-spacing:0;margin-top:2px}
+[data-testid=stSidebar] [data-testid=stPageLink-NavLink]{padding:12px;border-radius:11px}
+[data-testid=stSidebar] [aria-current=page],[data-testid=stSidebar] [aria-current=true],.st-key-selected{background:#303849;border-radius:11px}
+.st-key-selected [data-testid=stIconMaterial]{color:#b1f23e}
+[data-testid=stSidebar] hr{margin:10px 0}
+[data-testid=stSidebar] .stButton button{background:#212a3a;color:white;border:1px solid #384359}
+h1,h2,h3{letter-spacing:-.035em;line-height:1.22}
+.stMain h1{font-size:clamp(26px,2.7vw,36px);padding:0 0 4px}
+.stMain h3{font-size:19px;padding:.3rem 0}
+.stButton button,.stFormSubmitButton button{border-radius:24px;min-height:42px;padding:8px 18px;font-weight:600}
+.stButton button:hover,.stFormSubmitButton button:hover{box-shadow:0 2px 0 #92c631;border-color:#86b730}
+.stMain{background:var(--bg);color:var(--ink)}
+.stMain [data-testid=stVerticalBlock][style*="border:"],.stMain [data-testid=stForm],.stMain details,.stMain [data-testid=stChatMessage]{background:var(--card);border-radius:18px;border-color:var(--line)!important}
+.stMain [data-testid=stVerticalBlock][style*="border:"]{padding:22px}
+.stMain [data-testid=stCaptionContainer] p,.muted{color:var(--muted);font-size:14px}
+.crumb{font-size:12px;letter-spacing:.04em;color:var(--muted);font-weight:600}
+.tiles{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile{padding:17px 20px;border-radius:18px;background:#111827;color:#fff;overflow-wrap:anywhere}
+.tile:nth-child(2){background:#e3e8ff;color:#273165}
+.tile:nth-child(3){background:#ecfacb;color:#314516}
+.tile:nth-child(4){background:#fff3c7;color:#6a4015}
+.tile strong{font-size:36px;display:block;letter-spacing:-1.6px;line-height:1.35;margin:3px 0}
+.tile small{font-size:13px;opacity:.8}
+.tile span{font-size:14px;font-weight:550}
+.tile i{font-style:normal;margin-right:9px;font-size:17px}
+.row{display:flex;gap:14px;align-items:center;border-bottom:1px solid var(--line);padding:13px 0;overflow-wrap:anywhere}
+.row:last-child{border:none}
+.row .badge{background:#e4edff;color:#374693;border-radius:12px;padding:9px 13px;font-weight:bold}
+.row .count{margin-left:auto;white-space:nowrap;font-size:13px;font-weight:600}
+.row strong{font-size:15px}
+.banner{background:#111827;color:white;padding:28px;border-radius:20px;overflow:hidden;position:relative}
+.banner strong{font-size:clamp(24px,3vw,38px);line-height:1.18;letter-spacing:-1.3px;display:block;max-width:84%}
+.banner em{color:#b3f34b;font-style:normal}
+.banner small{display:block;color:#cad2e5;margin-top:14px;max-width:78%;line-height:1.6}
+.banner:after{content:"";position:absolute;right:-95px;bottom:-85px;width:190px;height:190px;border:1px solid #b3f34b;box-shadow:0 0 0 18px #b3f34b25,0 0 0 36px #b3f34b20,0 0 0 54px #b3f34b14;border-radius:50%}
+.st-key-login,.st-key-register{max-width:580px;margin:auto}
+.st-key-sourced{border-top:4px solid #9cda34!important}
+.st-key-general{border-top:4px solid #9eabca!important}
+.preview{background:#292463;border-radius:15px;padding:24px 15px;color:white;min-height:166px}
+.preview.blue{background:#073d59}.preview.gold{background:#573c16}
+.preview article{background:#151925;padding:16px;border-radius:12px;transform:rotate(-2deg);font-size:13px;box-shadow:0 8px 16px #0002}
+.preview article div{padding:7px;color:#dfe4ff;background:#ffffff0d;border-radius:7px;margin-top:7px}
+.preview article div:last-child{background:#a9ed3922;color:#cfff91}
+@media(max-width:650px){.stMainBlockContainer{padding:3.4rem 16px}.tiles{gap:9px}.tile{padding:14px}.tile strong{font-size:28px}.tile i{display:none}.tile small{font-size:12px}.banner{padding:20px}.row{gap:8px}.row .count{white-space:normal}}
 
-.mark b {color:#123640}
-@media(max-width:760px){
-.st-key-stats [data-testid=stHorizontalBlock] {flex-wrap:nowrap;gap:6px}
-.st-key-stats [data-testid=stColumn] {min-width:0!important;width:33%!important}
-.st-key-stats [data-testid=stMetric] {padding:11px;min-height:114px}
-.st-key-stats [data-testid=stMetricLabel] p {font-size:12px;white-space:normal}
-}
+[data-testid=stSidebarHeader]{height:40px!important;padding:4px 12px!important}
+[data-testid=stSidebarUserContent]{padding:0 14px!important}
+[data-testid=stSidebarUserContent]>[data-testid=stVerticalBlock]{gap:8px}
+[data-testid=stSidebar] [data-testid=stPageLink-NavLink]{padding:9px 12px}
+.stMain [data-testid=stLayoutWrapper]:has(>[data-testid=stVerticalBlock]){border-color:var(--line)!important;background:var(--card);border-radius:17px}
+.stMain [data-testid=stCaptionContainer] p{color:var(--muted)!important;opacity:1}
+.preview article{min-height:140px}
+.preview{min-height:192px}
+.stMain [data-testid=stExpander] summary{background:var(--card)!important;color:var(--ink)!important}
+.stMain [data-testid=stExpander] summary:hover{background:var(--line)!important}
+.stMain details{overflow:hidden}
+.stMain [data-testid=stForm]{border:1px solid var(--line)}
+.stMain .st-key-login{padding:0}

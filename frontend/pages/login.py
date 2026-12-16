@@ -1,14 +1,18 @@
-"""
-RelayMind — Login page (default page when not logged in).   SPEC ONLY: build this.
+import streamlit as st
+import api_client as api
+from components.auth_session import enter
+from components.ui import heading, link
 
-WHAT TO BUILD
--------------
-- Title "Log in to RelayMind" + tagline. Centered card, email + password (type="password").
-- Submit -> api_client.login(email, password)  -> POST /auth/login
-    200: store the response in st.session_state["auth"] (components/auth_session.py) and
-         go to the role's home page. If user.must_change_password -> Change password page.
-    401: "Invalid email or password."   429: "Too many failed attempts. Please wait 15 minutes."
-- Links: "New organisation? Register" -> Register page; "Just exploring? Try the demo" -> Demo page.
-- Keep the demo SEPARATE: no demo buttons or demo data on this page, only the link.
-- Don't reveal whether an email exists (show the backend message as-is).
-"""
+with st.container(key="login"):
+    st.html('<div class="banner"><strong>The expert leaves.<br><em>The knowledge stays.</em></strong><small>RelayMind · Your team’s handover workspace</small></div>')
+    with st.form("login_form", clear_on_submit=True):
+        heading("Log in to RelayMind", "Use your organization’s work email.")
+        email = st.text_input("Work email", max_chars=255)
+        password = st.text_input("Password", type="password", max_chars=200)
+        if st.form_submit_button("Log in", type="primary", width="stretch"):
+            if email.strip() and password:
+                enter(api.login(email, password))
+            else:
+                st.error("Enter your work email and password.")
+    link("register", "Register a new organization")
+    link("demo", "Explore the demo")

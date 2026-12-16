@@ -1,33 +1,28 @@
 import streamlit as st
 
 import api_client as api
+from components.ui import changes, tiles
 
 heading, controls = st.columns([4, 1], vertical_alignment="center")
 heading.title("Knowledge map")
 if controls.button("Refresh", icon=":material/refresh:"):
-    st.rerun()
-if st.session_state.demo:
-    st.caption("Demo · Based on five sample interviews and notes from this tab. Gaps include demo questions only.")
-else:
-    st.caption("Live · Everything RelayMind has captured in this team's memory.")
-try:
+    api.refresh()
+with st.spinner("Reading team memory…"):
     data = api.get_knowledge_map()
-except api.BackendError as error:
-    st.error(str(error))
-    st.stop()
-if not data["total_facts"]:
-    st.info("No knowledge captured yet. Start an interview.")
-    st.stop()
-for col, (label, count) in zip(st.columns(4), [
-        ("Facts captured", data["total_facts"]), ("Interviews", data["sessions"]),
-        ("Entities", len(data["entities"])), ("Open gaps", len(data["gaps"]))]):
-    col.metric(label, count)
+st.caption("Offline sample data" if api.offline() else "Coverage and unanswered questions in your organization")
+tiles([("Facts", data["total_facts"], "Captured in memory"),
+       ("Interviews", data["sessions"], "Team sessions"),
+       ("Entities", len(data["entities"]), "People, tools and processes"),
+       ("Open questions", len(data["gaps"]), "Awaiting answers")])
+if data.get("gap_topics"):
+    st.info("Topics still to cover · " + " · ".join(data["gap_topics"]))
+changes(data)
 
 left, right = st.columns(2)
 with left.container(border=True):
     st.subheader("Coverage by topic")
     st.caption("Expand a topic to see related people, vendors and systems.")
-    peak = max(t["fact_count"] for t in data["topics"])
+    peak = max([1] + [t["fact_count"] for t in data["topics"]])
     for row in data["topics"]:
         with st.expander(f"{row['topic']}  ·  {row['fact_count']}"):
             st.write(" · ".join(row["entities"]))
@@ -44,4 +39,4 @@ if data["gaps"]:
     st.caption("Cover these questions in the next interview.")
     st.dataframe(data["gaps"], hide_index=True, width="stretch")
 else:
-    st.caption("No unanswered demo questions yet.")
+    st.caption("No unanswered questions yet.")

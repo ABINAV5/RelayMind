@@ -1,22 +1,29 @@
-"""
-RelayMind — Register a new organisation (creates its first ADMIN).   SPEC ONLY: build this.
+import streamlit as st
+import api_client as api
+from components.auth_session import enter, valid_password
+from components.ui import heading, link
 
-WHAT TO BUILD
--------------
-1. Load department types: api_client.departments() -> GET /auth/departments (public).
-   25 types grouped by "category" (Finance, People, Technology, Customers, Operations,
-   Healthcare, Education, Governance). Show a grouped selectbox or category tabs; under the
-   choice show its "description" and the first topics ("RelayMind will interview your experts
-   on: Vendor quirks, Approval matrix, …").
-2. Form fields:
-   - Organisation name (2–200 chars)
-   - What the organisation does (optional text, up to 1000 chars) -> "description"
-   - Department type (slug from step 1) -> "department"
-   - Your name -> "admin_name";  Work email -> "email"
-   - Password + confirm (min 8 chars, letters AND numbers; check confirm matches locally)
-3. Submit -> POST /auth/register
-   201: same body as login -> store auth, go to Admin dashboard, toast "Organisation created".
-   409: "An account with this email already exists. Please log in." (+ link to Login)
-   422: show detail (weak password / invalid email / no department chosen).
-4. Small print: "Your organisation's knowledge is private. Other organisations can never see it."
-"""
+with st.container(key="register", border=True):
+    heading("Create your workspace", "Your team’s knowledge stays private to your organization.")
+    link("login", "Already registered? Log in")
+    options = api.departments()
+    group = st.selectbox("Department category", sorted({d["category"] for d in options}))
+    dept = st.selectbox("Department", [d for d in options if d["category"] == group],
+                        format_func=lambda d:d["label"])
+    st.caption(dept["description"])
+    st.info("Interview topics include " + ", ".join(dept["topics"][:4]))
+    with st.form("registration", border=False, clear_on_submit=True):
+        org = st.text_input("Organization name", max_chars=200)
+        desc = st.text_area("What does your organization do? (optional)", max_chars=1000)
+        name = st.text_input("Your name", max_chars=200)
+        email = st.text_input("Work email", max_chars=255)
+        pw = st.text_input("Password", type="password", max_chars=200, help="8+ characters, letters and numbers")
+        confirm = st.text_input("Confirm password", type="password", max_chars=200)
+        if st.form_submit_button("Register as admin", type="primary", width="stretch"):
+            if min(len(name.strip()),len(org.strip())) < 2 or "@" not in email:
+                st.error("Check your organization, name and email.")
+            elif valid_password(pw, confirm):
+                with st.spinner("Creating your workspace…"):
+                    enter(api.register(organization_name=org.strip(), department=dept["slug"],
+                          description=desc.strip(), admin_name=name.strip(), email=email.strip(), password=pw),
+                          "Organization created")

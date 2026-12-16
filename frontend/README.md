@@ -1,6 +1,6 @@
-# RelayMind frontend
+# RelayMind V2 frontend
 
-Run from the frontend directory with Python 3.12. Keep the repository’s backend/data folder alongside frontend for the supplied interview transcripts and example questions.
+Run from the frontend directory using Python 3.12 and Streamlit 1.52.2.
 
 ```powershell
 python -m venv .venv
@@ -8,10 +8,18 @@ python -m venv .venv
 .\.venv\Scripts\python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
-The sidebar shows the connection to BACKEND_URL in the environment or root .env (default http://127.0.0.1:8000). Live mode uses GET /health, POST /ask, POST /facts and POST /interview/start, /interview/answer and /interview/end. Disable Demo mode and use Check connection after starting the backend. Interview responses are attributed to Suresh. Selecting Start or resume returns the pending question for unfinished sessions. The server owns its credentials. The role selector sets the display name for questions and notes and provides no authentication.
+Open the root URL printed by Streamlit. Set BACKEND_URL in the process environment or project-root .env to point to the V2 FastAPI service. The default is http://127.0.0.1:8000. Start the service separately. API credentials for the AI and memory providers belong on the server.
 
-For an offline walkthrough, turn on **Demo mode** in the sidebar or set `$env:FRONTEND_MOCK='1'` before launch. Open Ask RelayMind, enable comparison and select the Lakshmi Chemicals question. Expand the session 4 source. Try the maternity leave question to create a demo gap, then open Knowledge map.
+## Workspaces
 
-Demo answers use 20 fixed examples plus keyword matches against local notes. The generic comparison is scripted. In live mode the Knowledge map uses GET /knowledge/map; in demo mode it is a sample preview. In demo mode only, interviews and updates use scripted prompts and conflict hints. The map counts one fact per sample answer or added note. Refreshing the browser clears local changes. Live Ask never reads demo notes.
+- Register a new organization and select its department, or sign in with an existing account. New members must replace temporary passwords before using their workspace.
+- Admins manage members and organization settings. Temporary passwords appear once. Share them privately.
+- Experts can start or resume interviews, switch topics, skip questions, review their sessions and share notes.
+- All roles can ask questions, compare answers, submit updates and explore the knowledge map. Successors can see their own open questions.
+- Voice input supports English (India), Hindi, Telugu and Tamil on compatible browsers. Use localhost or HTTPS. The browser may use an online speech service. Review transcripts before submitting.
 
-Run `.\.venv\Scripts\python -m unittest` for UI and API contract tests. Check BACKEND_STATUS.md before connecting additional endpoints.
+Use **Try the demo** for the separate Deccan Pharma organization. The offline switch on that page uses sample files from the repository’s backend/data directory. Offline examples use scripted answers, simple note matching and simulated interviews. Offline changes disappear on logout or browser reload.
+
+Protected calls require the login token. Session data, including cached knowledge, is cleared on logout. The app does not require anonymous backend access. Verify deployment with DEMO_ANONYMOUS disabled. The server enforces permissions.
+
+Run `.\.venv\Scripts\python -m unittest` from this directory for offline UI and simulated HTTP tests. Check BACKEND_STATUS.md before changing contracts.

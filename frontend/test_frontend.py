@@ -1,125 +1,170 @@
-"""Run with python -m unittest from frontend/."""
-from unittest import TestCase
+"""Offline UI and V2 HTTP contract tests. No remote services needed."""
+import unittest
 from unittest.mock import patch
-
 from streamlit.testing.v1 import AppTest
 import api_client as api
 
 
-class Frontend(TestCase):
-    def setUp(self):
-        with patch.object(api, "MOCK", True):
-            self.app = AppTest.from_file("app.py", default_timeout=20).run()
-        self.assertFalse(self.app.exception)
+def click(app, label):
+    return next(b for b in app.button if label in b.label).click().run()
 
-    def page(self, path, demo=True):
-        a = AppTest.from_file("pages/" + path + ".py", default_timeout=20)
-        a.session_state["demo"] = demo
-        a.session_state["role"] = "Anjali"
-        a.session_state["offline"] = False
-        if "preview" in self.app.session_state:
-            a.session_state["preview"] = self.app.session_state["preview"]
-        self.app = a.run()
+
+class Frontend(unittest.TestCase):
+    def setUp(self):
+        # AppTest has no JavaScript runtime or browser microphone.
+        self.enterContext(patch("components.mic_input.mic_text", return_value=None))
+
+    def page(self, name="app", role=None, live=False):
+        a = AppTest.from_file(name+".py", default_timeout=15)
+        if role:
+            auth = api.demo_login(role, True)
+            if live:
+                auth.update(offline=False, access_token="test-token")
+                auth["organization"]["is_demo"] = False
+            a.session_state["auth"] = auth
+        a.run()
         self.assertFalse(a.exception)
         return a
 
-    def test_compare_and_gap(self):
-        a = self.page("2_Ask")
+    @patch("api_client.health", return_value={"status":"ok"})
+    def test_routes(self, _):
+        for role in (None, "expert", "successor", "admin"):
+            a = self.page(role=role)
+            keys = a.session_state["routes"]
+            self.assertEqual("members" in keys, role == "admin")
+            self.assertEqual("expert" in keys, role == "expert")
+            if role:
+                a.session_state["secret_note"] = "private"
+                click(a, "Log out")
+                self.assertNotIn("secret_note", a.session_state)
+                self.assertNotIn("auth", a.session_state)
+
+    @patch("api_client.health", return_value={"status":"ok"})
+    def test_forced_password(self, _):
+        a = AppTest.from_file("app.py")
+        auth = api.demo_login("admin", True)
+        auth["user"].update(must_change_password=True, email="sample@example.org")
+        a.session_state["auth"] = auth
+        a.run()
+        self.assertFalse(a.exception)
+        self.assertEqual(list(a.session_state["routes"]), ["password"])
+
+    def test_compare(self):
+        a = self.page("pages/successor_home","successor")
         a.toggle(key="compare").set_value(True).run()
-        next(b for b in a.button if "Lakshmi" in b.label).click().run()
+        click(a,"Lakshmi")
         self.assertFalse(a.exception)
-        self.assertEqual(a.session_state["demo_history"][0][2][True]["sources"][0]["session"], 4)
-        self.assertTrue(any("2905" in x.value for x in a.markdown))
-        a.text_input[0].set_value("An unknown procedure")
-        next(b for b in a.button if b.label == "Ask").click().run()
-        self.assertFalse(a.exception)
-        self.assertTrue(a.info)
-        self.assertEqual(self.page("3_Knowledge_Map").metric[-1].value, "1")
+        results = a.session_state["demo_history"][0][2]
+        self.assertEqual(results[True]["sources"][0]["session"], 4)
+        self.assertFalse(results[False]["sources"])
+        a.text_area(key="question").set_value("An unknown procedure")
+        click(a,"Ask RelayMind")
+        self.assertTrue(a.session_state["preview"]["gaps"])
 
     def test_interview(self):
-        a = self.page("1_Interview")
-        a.button[0].click().run()
-        a.chat_input[0].set_value("The ageing report goes on the 5th.").run()
-        self.assertFalse(a.exception)
+        a = self.page("pages/expert_home","expert")
+        click(a,"Start or resume")
+        a.text_area(key="answer").set_value("The ageing report is due on the 5th.")
+        click(a,"Send answer")
         self.assertTrue(a.warning)
-        next(b for b in a.button if b.label == "End session").click().run()
+        click(a,"End session")
         self.assertTrue(a.success)
-        self.assertEqual(self.page("3_Knowledge_Map").metric[0].value, "23")
-
-    def test_examples(self):
-        with patch.object(api, "preview", return_value=dict(notes=[], gaps=[])):
-            for item in api.QUESTIONS:
-                answer = api.ask(item["question"], True, demo=True)
-                self.assertEqual([r["session"] for r in answer["sources"]], item["source_sessions"])
-                self.assertEqual(answer["known"], bool(item["source_sessions"]))
-
-    @patch("api_client.requests.request")
-    def test_live(self, http):
-        http.return_value.status_code = 200
-        http.return_value.json.return_value = dict(answer="ok", known=True, sources=[], confidence="low", use_memory=False)
-        api.ask("Example", False, demo=False)
-        self.assertEqual(http.call_args.kwargs["json"], dict(question="Example", use_memory=False, asked_by="Anjali"))
-        http.return_value.status_code = 503
-        http.return_value.json.return_value = dict(detail="Unavailable")
-        with self.assertRaisesRegex(api.BackendError, "Unavailable"):
-            api.ask("Example", True, demo=False)
-
-    @patch("api_client.requests.request")
-    def test_resume_resolve_end(self, http):
-        http.return_value.status_code = 200
-        question = "When is the report due?"
-        http.return_value.json.return_value = dict(session_id="abc", session_number=8,
-            resumed=True, question=question, open_gaps=[question], covered_topics=[], gap_topics=["Reporting"])
-        a = self.page("1_Interview", False)
-        a.button[0].click().run()
-        self.assertIn("Continuing session 8", a.info[0].value)
-        self.assertEqual(http.call_args.kwargs["json"], {"expert": "Suresh"})
-        self.assertTrue(http.call_args.args[1].endswith("/interview/start"))
-        http.return_value.json.return_value = dict(next_question="Any changes?", stored_facts=["7th"],
-            resolved_gaps=[question], contradictions=[], gap_topics=[])
-        a.chat_input[0].set_value("7th").run()
-        self.assertEqual(http.call_args.kwargs["json"], {"session_id":"abc", "answer":"7th"})
-        self.assertTrue(http.call_args.args[1].endswith("/interview/answer"))
-        self.assertTrue(any("Resolved" in x.value for x in a.success))
-        http.return_value.json.return_value = dict(facts_stored=6, summary="Finished", session_number=8)
-        next(b for b in a.button if b.label == "End session").click().run()
-        self.assertEqual(http.call_args.kwargs["json"], {"session_id":"abc"})
-        self.assertTrue(http.call_args.args[1].endswith("/interview/end"))
-        self.assertIn("6 facts", a.success[0].value)
-        self.assertEqual(http.call_count, 3)
-
-    @patch("api_client.requests.request")
-    def test_fact_refusal_and_update(self, http):
-        http.return_value.status_code = 200
-        a = self.page("2_Ask", False)
-        http.return_value.json.return_value = dict(stored=False, message="Enter a fact.",
-            topic=None, entity=None, fact=None, conflicts=[])
-        a.text_area[0].set_value("Hello?")
-        next(b for b in a.button if b.label == "Save to memory").click().run()
         self.assertFalse(a.exception)
-        self.assertTrue(a.info)
-        text = "Report due on the 8th"
-        http.return_value.json.return_value = dict(stored=True, message="Saved", fact=text,
-            topic="Reporting", entity="CFO", conflicts=[dict(old="7th", old_source="Suresh", resolution="Updated")])
-        a.text_area[0].set_value(text)
-        next(b for b in a.button if b.label == "Save to memory").click().run()
-        self.assertEqual(http.call_args.kwargs["json"], dict(text=text, added_by="Anjali"))
-        self.assertTrue(http.call_args.args[1].endswith("/facts"))
-        self.assertTrue(a.success)
-        self.assertIn("Updated", a.warning[0].value)
-        self.assertEqual(http.call_count, 2)
 
     @patch("api_client.requests.request")
-    def test_health_and_session_errors(self, http):
-        api.live_health.clear()
+    def test_token(self, http):
         http.return_value.status_code = 200
-        http.return_value.json.return_value = dict(status="degraded", memory_bank="accounts-team",
-            llm="error", memory="ok", database="ok", errors={"llm":"Unavailable"})
-        self.assertEqual(api.live_health(api.URL)["status"], "degraded")
-        api.live_health.clear()
-        for code in (404, 409, 503):
-            http.return_value.status_code = code
-            http.return_value.json.return_value = {"detail":"Session unavailable"}
-            with self.assertRaisesRegex(api.BackendError, "Session unavailable") as err:
-                api.request("/interview/end", {"session_id":"abc"})
-            self.assertEqual(err.exception.status, code)
+        http.return_value.json.return_value = {"answer":"ok"}
+        api.ask("Example", True, token="abc")
+        self.assertEqual(http.call_args.kwargs["headers"]["Authorization"], "Bearer abc")
+        self.assertEqual(http.call_args.kwargs["json"], dict(question="Example", use_memory=True))
+        http.return_value.status_code = 401
+        with self.assertRaisesRegex(api.BackendError, "log in again"):
+            api.ask("Example", True, token="expired")
+
+    @patch("api_client.requests.request")
+    def test_live_resume(self, http):
+        http.return_value.status_code = 200
+        def reply(method,url,**kw):
+            self.assertEqual(kw["headers"]["Authorization"], "Bearer test-token")
+            response = http.return_value
+            if url.endswith("/topics"):
+                data = dict(topics=[])
+            elif url.endswith("/start"):
+                self.assertEqual(kw["json"],dict(topic=None))
+                data = dict(session_id="id", session_number=6, resumed=True, open_gaps=["Due date?"],
+                            covered_topics=[], gap_topics=[], question="When?")
+            elif url.endswith("/answer"):
+                data = dict(contradictions=[], stored_facts=["Monday"], next_question="Why?",
+                            resolved_gaps=["Due date?"], gap_topics=[])
+            else:
+                data = dict(summary="Done",facts_stored=1)
+            response.json.return_value = data
+            return response
+        http.side_effect = reply
+        a = self.page("pages/expert_home","expert",True)
+        click(a,"Start or resume")
+        a.text_area(key="answer").set_value("Monday")
+        click(a,"Send answer")
+        self.assertTrue(a.success)
+        click(a,"End session")
+        self.assertFalse(a.exception)
+
+    @patch("api_client.suggestions", return_value={"suggestions":[]})
+    @patch("api_client.requests.request")
+    def test_update(self, http, _):
+        a = self.page("pages/successor_home","expert",True)
+        text = "The report is due Monday."
+        a.text_area(key="update").set_value(text)
+        http.return_value.status_code = 503
+        http.return_value.json.return_value = {"detail":"Try again"}
+        click(a,"Save to memory")
+        self.assertTrue(a.error)
+        self.assertEqual(a.text_area(key="update").value, text)
+        http.return_value.status_code = 200
+        http.return_value.json.return_value = dict(stored=True, message="Saved", facts=[text],
+            conflicts=[dict(old="Tuesday",old_source="R",resolution="Updated")])
+        click(a,"Save to memory")
+        self.assertEqual(http.call_args.kwargs["json"], {"text":text})
+        self.assertTrue(a.warning)
+        self.assertTrue(a.success)
+
+    def test_demo_entry(self):
+        a = self.page("pages/demo")
+        self.assertEqual(len(a.button), 3)
+
+    @patch("api_client.departments",return_value=[dict(category="Tech", label="IT", slug="it",
+           description="Systems", topics=["Access"])])
+    @patch("components.ui.link")
+    def test_registration(self, *_):
+        a = self.page("pages/register")
+        self.assertEqual(a.selectbox[1].value["slug"], "it")
+
+    @patch("api_client.health", return_value={"status":"ok"})
+    @patch("api_client.login")
+    def test_login_and_expiry(self, login, _):
+        auth = api.demo_login("expert", True)
+        auth.update(offline=False, access_token="token")
+        login.return_value = auth
+        a = self.page()
+        a.text_input[0].set_value("sample@example.org")
+        a.text_input[1].set_value("example1")
+        with patch("api_client.get_knowledge_map", side_effect=api.BackendError("Expired",401)):
+            click(a, "Log in")
+        self.assertFalse(a.exception)
+        login.assert_called_once()
+        self.assertNotIn("auth", a.session_state)
+        self.assertIn("login", a.session_state["routes"])
+
+    @patch("api_client.members", return_value=[])
+    @patch("api_client.add_member")
+    def test_member_creation(self, add, _):
+        add.return_value = dict(member={"name":"Maya"}, temporary_password="sample-only")
+        a = self.page("pages/admin_members","admin",True)
+        a.text_input[0].set_value("Maya")
+        a.text_input[1].set_value("maya@example.org")
+        click(a, "Create member")
+        self.assertTrue(a.code)
+        a.run()
+        self.assertFalse(a.code)
+        add.assert_called_once()
