@@ -78,6 +78,29 @@ def login(email, password):
     return request("/auth/login", dict(email=email.strip(), password=password), public=True)
 
 
+def transcribe(audio, mime="audio/wav", language="auto"):
+    """Send a voice recording to the server; returns the recognised text."""
+    token = state.get("auth", {}).get("access_token")
+    if not token:
+        raise BackendError("Please log in again.", 401)
+    ext = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/mp4": "m4a"}.get(mime, "wav")
+    try:
+        response = requests.post(URL + "/transcribe", headers={"Authorization": "Bearer " + token},
+                                 files={"audio": (f"speech.{ext}", audio, mime)},
+                                 data={"language": language or "auto"}, timeout=(3, 90))
+        data = response.json()
+    except requests.Timeout:
+        raise BackendError("Transcription timed out. Please try a shorter recording.") from None
+    except (requests.RequestException, ValueError):
+        raise BackendError("Cannot reach the RelayMind API. Check the server address and connection.") from None
+    if response.status_code == 401:
+        raise BackendError("Please log in again.", 401)
+    if not 200 <= response.status_code < 300:
+        detail = data.get("detail") if isinstance(data, dict) else None
+        raise BackendError(detail if isinstance(detail, str) else "Transcription failed.", response.status_code)
+    return data.get("text", "")
+
+
 def activate(email, password):
     return request("/auth/activate", dict(email=email.strip(), password=password), public=True)
 

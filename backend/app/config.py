@@ -33,6 +33,7 @@ class Settings:
     openai_api_key: str
     openai_primary_model: str
     openai_fallback_model: str
+    openai_transcribe_model: str
     hindsight_api_key: str
     hindsight_url: str
     hindsight_bank_id: str
@@ -90,6 +91,7 @@ def get_settings() -> Settings:
         openai_api_key=_require("OPENAI_API_KEY"),
         openai_primary_model=os.getenv("OPENAI_PRIMARY_MODEL", "gpt-4o-mini"),
         openai_fallback_model=os.getenv("OPENAI_FALLBACK_MODEL", "gpt-4o"),
+        openai_transcribe_model=os.getenv("OPENAI_TRANSCRIBE_MODEL", "gpt-4o-mini-transcribe"),
         hindsight_api_key=_require("HINDSIGHT_API_KEY"),
         hindsight_url=_require("HINDSIGHT_URL"),
         hindsight_bank_id=os.getenv("HINDSIGHT_BANK_ID", "accounts-team"),

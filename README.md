@@ -76,7 +76,9 @@ Any team can use RelayMind for its own handover:
    - **Experts** (senior people) are interviewed by RelayMind on a topic they choose, or **share
      freely** in their own words. Each expert sees only their own sessions.
    - **Successors** (new joiners) ask questions, get suggestions for what's already known, and add updates.
-3. Typing or **🎤 speaking**: the mic uses the browser's free speech recognition.
+3. Typing or **🎤 speaking**: recordings are transcribed by OpenAI (`gpt-4o-mini-transcribe`, fallback
+   `whisper-1`) with a vocabulary hint built from the organisation's own names, so vendor names, people
+   and codes come out right. Auto-detect handles mixed Hindi-English; 20 languages. Audio is not stored.
 
 **Security:**
 - **Passwords:** hashed with scrypt.
@@ -203,6 +205,7 @@ Interactive docs at `http://127.0.0.1:8000/docs` when the backend runs.
 | `GET /auth/departments` · `POST /auth/register` · `POST /auth/login` · `POST /auth/demo-login` · `GET /auth/me` · `POST /auth/change-password` | organisations and login (public / logged in) | < 1 s |
 | `GET/PATCH /org` · `GET/POST /org/members` · `PATCH /org/members/{id}` · `POST /org/members/{id}/reset-password` | admin: organisation and members | < 1 s |
 | `GET /knowledge/topics` · `GET /knowledge/suggestions` · `GET /interview/sessions` | expert topic chooser, successor suggestions, my sessions | ~2 s |
+| `POST /transcribe` | voice recording (multipart `audio`, `language`) → text, using the org's names as a hint | 2–5 s |
 | `POST /ask` | `{question, use_memory}` → answer, `sources`, `known`, `confidence`, `gap_logged` | ~3 s |
 | `POST /interview/start` | start or resume the expert's next session → first question, covered/gap topics, open gaps | ~3 s |
 | `POST /interview/answer` | expert's answer → saved facts, contradictions, resolved gaps, next question | 3–5 s |

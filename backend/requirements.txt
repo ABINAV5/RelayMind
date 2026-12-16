@@ -8,6 +8,7 @@ openai>=1.50            # OpenAI SDK (LLM for the agents; Hindsight does its own
 sqlalchemy>=2.0         # App database (SQLite locally, Supabase Postgres when deployed)
 psycopg[binary]>=3.2    # Postgres driver for Supabase
 pyjwt>=2.9              # login tokens (JWT); passwords use stdlib scrypt
+python-multipart>=0.0.9 # audio uploads for POST /transcribe
 # --- dev / test ---
 pytest>=8.0
 httpx>=0.27             # needed by FastAPI's TestClient

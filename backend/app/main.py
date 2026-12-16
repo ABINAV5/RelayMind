@@ -15,7 +15,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import ask, auth, facts, health, interview, knowledge, org
+from app.api import ask, auth, facts, health, interview, knowledge, org, voice
 from app.db.database import SessionLocal, init_db, seed_demo_data
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -60,3 +60,4 @@ app.include_router(ask.router)
 app.include_router(interview.router)
 app.include_router(facts.router)
 app.include_router(knowledge.router)
+app.include_router(voice.router)
