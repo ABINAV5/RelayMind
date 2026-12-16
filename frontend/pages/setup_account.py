@@ -9,7 +9,7 @@ with st.container(key="login"):
                 "Your admin added your work email. Choose your own password to start.")
         email = st.text_input("Work email (the one your admin added)", max_chars=255)
         password = st.text_input("Choose a password", type="password", max_chars=200,
-                                 help="At least 8 characters, with letters and numbers.")
+                                 help="At least 8 characters.")
         confirm = st.text_input("Confirm password", type="password", max_chars=200)
         if st.form_submit_button("Create my password", type="primary", width="stretch"):
             if not email.strip() or not password:

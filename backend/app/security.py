@@ -61,9 +61,7 @@ def password_problem(password: str) -> str | None:
     """Why a password is too weak, or None if it is acceptable."""
     if len(password) < MIN_PASSWORD_LENGTH:
         return f"Password must be at least {MIN_PASSWORD_LENGTH} characters."
-    if not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password):
-        return "Password must contain letters and numbers."
-    return None
+    return None  # any characters are allowed (letters, numbers, spaces, symbols, any language)
 
 
 def temporary_password() -> str:

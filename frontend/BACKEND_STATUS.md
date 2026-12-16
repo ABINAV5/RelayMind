@@ -79,7 +79,7 @@ the public ones. **401** = not logged in / expired / deactivated → go to Login
 | `POST /facts` | any | `{text}` (5–**4000** chars, **`added_by` ignored**) → adds **`facts: [str]`** (all facts found in the note) |
 | `GET /knowledge/map`, `GET /health` | any / public | unchanged (topics now follow the org's department) |
 
-Password rules: at least 8 characters with letters **and** numbers. Emails are case-insensitive.
+Password rules: at least 8 characters (any letters, numbers, spaces or symbols). Emails are case-insensitive.
 Members have `status`: `invited` (no password yet) · `active` · `inactive`. Logging in before setup returns 401 with a hint to use Set up account. `must_change_password` is always false now.
 
 ---

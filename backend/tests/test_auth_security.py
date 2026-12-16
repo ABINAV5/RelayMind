@@ -116,7 +116,9 @@ def test_password_hashing() -> None:
     assert verify_password(PASSWORD, stored) and not verify_password("wrong123", stored)
     assert hash_password(PASSWORD) != stored  # random salt
     assert not verify_password(PASSWORD, None)
-    assert password_problem("short1") and password_problem("lettersonly") and password_problem("12345678")
+    assert password_problem("short1")  # under 8 characters
+    for flexible in ("lettersonly", "12345678", "my secret phrase", "पासवर्ड१२३४५"):
+        assert password_problem(flexible) is None
     assert password_problem(PASSWORD) is None
 
 
