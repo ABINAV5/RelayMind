@@ -329,7 +329,7 @@ RelayMind/
 │   │   ├── memory/client.py    # Hindsight wrapper: store_fact · recall · list_facts · reflect
 │   │   ├── llm/openai_client.py# retry · fallback · quota cool-down
 │   │   └── db/                 # SQLAlchemy models: orgs, teams, users, sessions, turns, gaps, conflicts
-│   ├── data/                   # departments.json (24 types) · demo: Suresh's 5 sessions + 20 test questions
+│   ├── data/                   # departments.json (25 types) · demo: Suresh's 5 sessions + 20 test questions
 │   ├── scripts/                # seed_memory · evaluate · prepare_demo · check_connections · *_check
 │   └── tests/                  # 120 tests
 └── frontend/                   # Streamlit: app.py, pages/ (Ask, Interview, Knowledge map), api_client.py

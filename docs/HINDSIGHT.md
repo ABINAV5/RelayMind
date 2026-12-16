@@ -41,7 +41,7 @@ flowchart LR
   registration with a **mission** built from its department type and description, e.g. *"Preserve the
   practical, undocumented knowledge of the IT Support & Helpdesk team at Northwind Tech…"*
   ([`backend/app/api/auth.py`](../backend/app/api/auth.py)). The demo organisation uses `accounts-team`.
-- The department type's **topic checklist** (24 types, `backend/data/departments.json`) becomes the
+- The department type's **topic checklist** (25 types, `backend/data/departments.json`) becomes the
   `topic:*` tags: it drives gap detection, the expert's topic chooser and successor suggestions.
 - **Organisation isolation:** the bank used by a request is always resolved on the server from the
   caller's team ([`backend/app/api/deps.py`](../backend/app/api/deps.py)), never taken from the
