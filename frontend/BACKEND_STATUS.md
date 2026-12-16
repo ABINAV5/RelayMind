@@ -30,12 +30,12 @@ organisation** (Deccan Pharma), reached through the separate demo page.
 | 1 | `components/auth_session.py` | token in session_state, `Authorization` header on every call, 401/403 handling, **role-based navigation** in `app.py`, remove "Viewing as" selector |
 | 2 | `pages/login.py` | email + password login |
 | 3 | `pages/register.py` | register organisation + first admin, department picker (25 types) |
-| 4 | `pages/change_password.py` | forced on first login with a temporary password |
+| 4 | `pages/setup_account.py` | invited members set their own password (no temporary passwords) |
 | 5 | `pages/demo.py` | **separate** demo landing: one-click Admin / Suresh (expert) / Anjali (successor) |
 | 6 | `components/mic_input.py` | 🎤 browser speech-to-text (free, Chrome/Edge), editable result |
 | 7 | `pages/expert_home.py` | guided interview with **topic chooser** + **share freely** tab, both with mic |
 | 8 | `pages/successor_home.py` | ask (mic) + **backend suggestions** + add update (mic) |
-| 9 | `pages/admin_home.py`, `pages/admin_members.py` | org dashboard, add members (temporary password shown once), reset, deactivate |
+| 9 | `pages/admin_home.py`, `pages/admin_members.py` | org dashboard, invite members by email, reset, deactivate |
 
 **Transition:** the backend's `.env` has `DEMO_ANONYMOUS=true`, so requests **without** a token still
 work and act as demo users (your current pages keep working while you build). It must be `false` in
@@ -66,8 +66,9 @@ the public ones. **401** = not logged in / expired / deactivated → go to Login
 | `GET /org` | admin | → `{id, name, description, is_demo, department, members: {admin, expert, successor}, interview_sessions}` |
 | `PATCH /org` | admin | `{name?, description?}` → same as GET · 403 demo org |
 | `GET /org/members` | admin | → `[{id, name, email, role, job_title, is_active, must_change_password, last_login_at}]` |
-| `POST /org/members` | admin | `{name, email, role, job_title?}` → 201 `{member, temporary_password}` (**show once**) · 409 email used · 403 demo |
-| `POST /org/members/{id}/reset-password` | admin | → `{member, temporary_password}` |
+| `POST /org/members` | admin | `{name, email, role, job_title?}` → 201 `{member, message}` (member `status: "invited"`, **no password**) · 409 email used · 403 demo |
+| `POST /auth/activate` | public | `{email, password}` → login response · 404 not invited · 409 already set up · 422 weak password · 429 too many attempts |
+| `POST /org/members/{id}/reset-password` | admin | → `{member, message}`: clears the password; the member sets a new one via Set up account |
 | `PATCH /org/members/{id}` | admin | `{role?, job_title?, is_active?}` → member · 400 can't deactivate/demote yourself · 404 not in your org |
 | `GET /knowledge/topics` | any | → `{department, topics: [{slug, label, hint, fact_count}]}` (expert's topic chooser) |
 | `GET /knowledge/suggestions?limit=6` | any | → `{department, suggestions: [{question, topic, slug, fact_count}], message}` |
@@ -79,7 +80,7 @@ the public ones. **401** = not logged in / expired / deactivated → go to Login
 | `GET /knowledge/map`, `GET /health` | any / public | unchanged (topics now follow the org's department) |
 
 Password rules: at least 8 characters with letters **and** numbers. Emails are case-insensitive.
-New members get a temporary password and `must_change_password: true`.
+Members have `status`: `invited` (no password yet) · `active` · `inactive`. Logging in before setup returns 401 with a hint to use Set up account. `must_change_password` is always false now.
 
 ---
 
@@ -174,6 +175,7 @@ API docs: http://127.0.0.1:8000/docs. `BACKEND_URL` in the root `.env` must matc
 
 | Date | Change | Frontend impact |
 |---|---|---|
+| 2026-12-17 | **No more temporary passwords.** Admin invites by email (`POST /org/members` → `{member, message}`, status `invited`); members set their own password with the new `POST /auth/activate`; reset-password returns the member to `invited`. Answers, interview questions and extracted facts now follow the user's language (Hindi, Telugu, Tamil, Hinglish…). **Mic fixed** (`components/mic_input.py`): final results only, repeated phrases collapsed, one recogniser at a time, each recording added once; 22 languages. Backend team added `pages/setup_account.py`, the Set up account link on login, the `activate()` client call, and updated `pages/admin_members.py` (Invite member, Status column). | Pull before editing those files. |
 | 2026-12-17 | **v2 integrated and tested live** through the UI with a throw-away "QA Test Clinic" org (deleted afterwards): register (Healthcare → Clinic Front Desk), admin adds expert + successor (temporary passwords shown once), forced password change, expert interview on a chosen topic (5 facts), share freely (4 facts), successor Memory ON/OFF compare with a cited answer ("Dr. Ramesh · Session 1"), backend suggestions, one-click demo as Anjali. `DEMO_ANONYMOUS` switched to **false**. Backend team fixed the greeting in `components/ui.py` ("Welcome, Dr." → first name without titles). | Pull before editing `components/ui.py`. |
 | 2026-12-16 | **v2: organisations, login, roles.** New `/auth/*`, `/org/*`, `/knowledge/topics`, `/knowledge/suggestions`, `/interview/sessions`; `/interview/start` takes `topic`; `/interview/*` expert-only and own sessions only; `/ask` and `/facts` credit the logged-in user (`asked_by`/`added_by` ignored); `/facts` accepts 4000 chars and returns `facts`. 25 department types. Demo organisation reachable only via `/auth/demo-login`. Spec files added in `pages/` and `components/` (spec only, not registered in `app.py`). | Build the v2 pages in the order above. Until then `DEMO_ANONYMOUS=true` keeps the current pages working. |
 | 2026-12-16 | Docs added: `docs/DEMO_SCRIPT.md` (live demo flow uses the Ask, Interview and Knowledge map pages, the "Suresh · Expert" role and Demo mode as backup) and `docs/HINDSIGHT.md`. `frontend/README.md`: the Knowledge map line now says it is live. | Read `docs/DEMO_SCRIPT.md` and rehearse it once; tell us if a step doesn't match the UI. |

@@ -3,8 +3,8 @@
 GET   /org                               organisation details + member counts
 PATCH /org                               rename / describe the organisation
 GET   /org/members                       list members
-POST  /org/members                       add an expert or successor -> one-time temporary password
-POST  /org/members/{id}/reset-password   new one-time temporary password
+POST  /org/members                       invite an expert / successor / admin by email (no password)
+POST  /org/members/{id}/reset-password   clear the password: the member sets a new one via /auth/activate
 PATCH /org/members/{id}                  change role / job title, deactivate or reactivate
 
 The demo organisation is read-only here, so the public demo can't be broken.
@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import Principal, ShortText, require_admin
 from app.db.database import get_db
 from app.db.models import InterviewSession, Organization, Role, User
-from app.security import EMAIL_RE, hash_password, normalize_email, temporary_password
+from app.security import EMAIL_RE, normalize_email
 
 router = APIRouter(prefix="/org", tags=["organisation"])
 MemberRole = Literal["expert", "successor", "admin"]
@@ -50,7 +50,8 @@ class MemberOut(BaseModel):
     role: str
     job_title: str | None
     is_active: bool
-    must_change_password: bool
+    status: Literal["invited", "active", "inactive"]  # invited = hasn't set a password yet
+    must_change_password: bool  # always false (kept for compatibility)
     last_login_at: str | None
 
 
@@ -63,7 +64,7 @@ class MemberCreate(BaseModel):
 
 class MemberCreated(BaseModel):
     member: MemberOut
-    temporary_password: str  # shown ONCE: the admin hands it over; the member must change it
+    message: str  # what to tell the member (no password is ever generated)
 
 
 class MemberUpdate(BaseModel):
@@ -73,8 +74,9 @@ class MemberUpdate(BaseModel):
 
 
 def _member_out(u: User) -> MemberOut:
+    status = "inactive" if not u.is_active else ("invited" if u.password_hash is None else "active")
     return MemberOut(id=u.id, name=u.name, email=u.email, role=u.role.value, job_title=u.job_title,
-                     is_active=bool(u.is_active), must_change_password=bool(u.must_change_password),
+                     is_active=bool(u.is_active), status=status, must_change_password=False,
                      last_login_at=u.last_login_at.isoformat() if u.last_login_at else None)
 
 
@@ -84,6 +86,11 @@ def _own_member(db: Session, admin: Principal, member_id: str) -> User:
     if user is None or user.team_id != admin.team.team_id:
         raise HTTPException(status_code=404, detail="Member not found.")
     return user
+
+
+def _invite_message(user: User) -> str:
+    return (f"{user.name} can now open RelayMind, choose \"Set up your account\", enter {user.email} "
+            "and choose their own password.")
 
 
 def _not_demo(admin: Principal) -> None:
@@ -132,13 +139,11 @@ def add_member(body: MemberCreate, admin: Principal = Depends(require_admin),
         raise HTTPException(status_code=422, detail="Please enter a valid email address.")
     if db.scalar(select(User).where(User.email == email)) is not None:
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
-    password = temporary_password()
     user = User(team_id=admin.team.team_id, email=email, name=body.name, role=Role(body.role),
-                job_title=(body.job_title or "").strip() or None, password_hash=hash_password(password),
-                must_change_password=True)
+                job_title=(body.job_title or "").strip() or None, password_hash=None)
     db.add(user)
     db.commit()
-    return MemberCreated(member=_member_out(user), temporary_password=password)
+    return MemberCreated(member=_member_out(user), message=_invite_message(user))
 
 
 @router.post("/members/{member_id}/reset-password", response_model=MemberCreated)
@@ -146,11 +151,12 @@ def reset_password(member_id: str, admin: Principal = Depends(require_admin),
                    db: Session = Depends(get_db)) -> MemberCreated:
     _not_demo(admin)
     user = _own_member(db, admin, member_id)
-    password = temporary_password()
-    user.password_hash = hash_password(password)
-    user.must_change_password = True
+    if user.id == admin.user_id:
+        raise HTTPException(status_code=400, detail="Use Account to change your own password.")
+    user.password_hash = None  # back to "invited": they choose a new password via Set up account
+    user.must_change_password = False
     db.commit()
-    return MemberCreated(member=_member_out(user), temporary_password=password)
+    return MemberCreated(member=_member_out(user), message=_invite_message(user))
 
 
 @router.patch("/members/{member_id}", response_model=MemberOut)

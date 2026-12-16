@@ -3,6 +3,7 @@
 GET  /auth/departments   public: department types to choose from when registering
 POST /auth/register      public: create an organisation + its first admin, returns a login token
 POST /auth/login         public: email + password -> login token
+POST /auth/activate      public: an invited member sets their own password -> login token
 POST /auth/demo-login    public (if DEMO_ENABLED): one-click login into the DEMO organisation
 GET  /auth/me            logged in: who am I, which organisation, which department
 POST /auth/change-password  logged in
@@ -59,6 +60,11 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
+    email: str = Field(max_length=255)
+    password: str = Field(max_length=200)
+
+
+class ActivateRequest(BaseModel):
     email: str = Field(max_length=255)
     password: str = Field(max_length=200)
 
@@ -192,10 +198,38 @@ def login(body: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
     if login_limiter.blocked(email):
         raise HTTPException(status_code=429, detail="Too many failed attempts. Please wait 15 minutes.")
     user = db.scalar(select(User).where(User.email == email))
+    if (user is not None and user.is_active and user.password_hash is None
+            and not user.team.organization.is_demo):
+        raise HTTPException(status_code=401, detail="Your account isn't set up yet. Choose \"Set up your "
+                                                    "account\" and enter this email to create your password.")
     if user is None or not user.is_active or not verify_password(body.password, user.password_hash):
         login_limiter.failed(email)
         raise HTTPException(status_code=401, detail="Invalid email or password.")
     login_limiter.succeeded(email)
+    user.last_login_at = datetime.now(UTC)
+    db.commit()
+    return token_for(user)
+
+
+@router.post("/activate", response_model=TokenResponse)
+def activate(body: ActivateRequest, db: Session = Depends(get_db)) -> TokenResponse:
+    """First login of an invited member: they set their own password (no temporary passwords).
+
+    Works only for an email an admin has added, that has no password yet, in a real
+    (non-demo) organisation. Afterwards the member logs in normally.
+    """
+    email = normalize_email(body.email)
+    if login_limiter.blocked(email):
+        raise HTTPException(status_code=429, detail="Too many attempts. Please wait 15 minutes.")
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None or not user.is_active or user.team.organization.is_demo:
+        login_limiter.failed(email)
+        raise HTTPException(status_code=404, detail="No invitation found for this email. Ask your admin to add you.")
+    if user.password_hash is not None:
+        raise HTTPException(status_code=409, detail="This account is already set up. Please log in.")
+    _check_password(body.password)
+    user.password_hash = hash_password(body.password)
+    user.must_change_password = False
     user.last_login_at = datetime.now(UTC)
     db.commit()
     return token_for(user)

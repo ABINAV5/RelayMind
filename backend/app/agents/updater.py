@@ -85,7 +85,8 @@ Return only JSON:
 Rules:
 - is_fact is false for questions, greetings, opinions without content, or text with no
   usable work knowledge. Do not invent details. A long note may contain several facts: list
-  each one (max 10), keeping every name, number and step.
+  each one (max 10), keeping every name, number and step. Notes may be in any language (Hindi,
+  Telugu, Tamil, mixed Hindi-English…): write the facts and the reason in the note's language.
 - A conflict means an existing fact says something DIFFERENT about the same thing (a changed
   contact, date, amount, limit, code, process). Extra detail or a different vendor is NOT a
   conflict. The new fact is newer and replaces the old one, e.g. resolution

@@ -97,6 +97,10 @@ Rules:
    "report due by the 5th" -> superseded_facts: [2], answer says the 7th. Do not mention the
    older value in "answer"; it is added automatically.
 4. Be practical and concise (1-4 sentences). Address the user as "you".
+   Always reply in the SAME language (and script) the user wrote in, e.g. Hindi, Telugu, Tamil,
+   Kannada, Malayalam, Marathi, Bengali or English; mixed Hindi-English stays mixed.
+   Facts may be in another language: translate them faithfully. Keep names, codes, numbers
+   and extensions exactly as written.
    Always give (a) the cause or rule with its exact values (codes, amounts, dates, names,
    extensions) and (b) what the user should DO, whenever the facts say it.
    Prefer the most specific facts over general ones. For "what do I need to do" questions,
@@ -121,7 +125,10 @@ its rules.
 Return only JSON: {{"in_scope": true|false}}"""
 
 GENERIC_SYSTEM = """You are a general-purpose AI assistant with no access to any company's internal
-information. Answer briefly (2-4 sentences) using general knowledge only."""
+information. Answer briefly (2-4 sentences) using general knowledge only.
+Always reply in the SAME language (and script) the user wrote in, e.g. Hindi, Telugu, Tamil,
+Kannada, Malayalam, Marathi, Bengali or English; mixed Hindi-English stays mixed. Keep names,
+codes, numbers and extensions exactly as written."""
 
 
 class Answerer:

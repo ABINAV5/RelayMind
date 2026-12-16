@@ -78,6 +78,10 @@ def login(email, password):
     return request("/auth/login", dict(email=email.strip(), password=password), public=True)
 
 
+def activate(email, password):
+    return request("/auth/activate", dict(email=email.strip(), password=password), public=True)
+
+
 def register(**data):
     return request("/auth/register", data, public=True)
 

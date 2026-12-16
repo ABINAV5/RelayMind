@@ -87,12 +87,14 @@ def register(c: TestClient, org: str, email: str, dept: str = "it-support") -> d
 
 
 def add_member(c: TestClient, admin_token: str, name: str, email: str, role: str) -> tuple[dict, str]:
+    """Admin invites by email (no password); the member sets their own password via /auth/activate."""
     r = c.post("/org/members", headers=auth(admin_token), json={"name": name, "email": email, "role": role})
     assert r.status_code == 201, r.text
     body = r.json()
-    login = c.post("/auth/login", json={"email": email, "password": body["temporary_password"]})
-    assert login.status_code == 200
-    return login.json(), body["temporary_password"]
+    assert "temporary_password" not in body and body["member"]["status"] == "invited"
+    activated = c.post("/auth/activate", json={"email": email, "password": PASSWORD})
+    assert activated.status_code == 200, activated.text
+    return activated.json(), PASSWORD
 
 
 @pytest.fixture
@@ -199,19 +201,50 @@ def test_token_signed_with_another_secret_rejected(client) -> None:
 
 
 # ------------------------------------------------------- members & roles
-def test_new_member_must_change_password(client) -> None:
+def test_invite_then_member_sets_own_password(client) -> None:
     admin = register(client, "Acme", "a@acme.com")
-    member, temp = add_member(client, admin["access_token"], "Ravi", "ravi@acme.com", "expert")
-    assert member["user"]["must_change_password"] is True
-    tok = member["access_token"]
-    assert client.post("/auth/change-password", headers=auth(tok),
-                       json={"current_password": "wrong", "new_password": "NewPass123"}).status_code == 401
-    assert client.post("/auth/change-password", headers=auth(tok),
-                       json={"current_password": temp, "new_password": "weak"}).status_code == 422
-    assert client.post("/auth/change-password", headers=auth(tok),
-                       json={"current_password": temp, "new_password": "NewPass123"}).status_code == 204
-    me = client.post("/auth/login", json={"email": "ravi@acme.com", "password": "NewPass123"}).json()
-    assert me["user"]["must_change_password"] is False
+    tok = auth(admin["access_token"])
+    invited = client.post("/org/members", headers=tok,
+                          json={"name": "Ravi", "email": "Ravi@Acme.com", "role": "expert"}).json()
+    assert invited["member"]["status"] == "invited" and "Set up your account" in invited["message"]
+    # Can't log in before setting a password; the message explains what to do.
+    r = client.post("/auth/login", json={"email": "ravi@acme.com", "password": "anything1"})
+    assert r.status_code == 401 and "Set up your account" in r.json()["detail"]
+    # Weak password rejected, then set up works (email is case-insensitive).
+    assert client.post("/auth/activate", json={"email": "ravi@acme.com", "password": "weak"}).status_code == 422
+    done = client.post("/auth/activate", json={"email": "RAVI@acme.com", "password": "NewPass123"})
+    assert done.status_code == 200 and done.json()["user"]["must_change_password"] is False
+    # Can't be claimed a second time; normal login now works.
+    assert client.post("/auth/activate", json={"email": "ravi@acme.com", "password": "Other1234"}).status_code == 409
+    assert client.post("/auth/login", json={"email": "ravi@acme.com", "password": "NewPass123"}).status_code == 200
+    members = {m["email"]: m["status"] for m in client.get("/org/members", headers=tok).json()}
+    assert members["ravi@acme.com"] == "active"
+
+
+def test_activate_only_for_invited_emails(client) -> None:
+    register(client, "Acme", "a@acme.com")
+    assert client.post("/auth/activate", json={"email": "stranger@acme.com", "password": PASSWORD}).status_code == 404
+    assert client.post("/auth/activate", json={"email": "a@acme.com", "password": PASSWORD}).status_code == 409
+    demo = client.post("/auth/activate", json={"email": "suresh@demo.relaymind.app", "password": PASSWORD})
+    assert demo.status_code == 404  # demo accounts can never get a password
+
+
+def test_reset_password_returns_member_to_invited(client, two_orgs) -> None:
+    a = two_orgs["a"]
+    uid = a["expert"]["user"]["id"]
+    r = client.post(f"/org/members/{uid}/reset-password", headers=auth(a["admin"]["access_token"]))
+    assert r.status_code == 200 and r.json()["member"]["status"] == "invited" and "temporary_password" not in r.json()
+    assert client.post("/auth/login", json={"email": "expert@a.com", "password": PASSWORD}).status_code == 401
+    assert client.post("/auth/activate", json={"email": "expert@a.com", "password": "Fresh12345"}).status_code == 200
+
+
+def test_deactivated_invite_cannot_be_set_up(client, two_orgs) -> None:
+    a = two_orgs["a"]
+    tok = auth(a["admin"]["access_token"])
+    uid = client.post("/org/members", headers=tok,
+                      json={"name": "Temp", "email": "temp@a.com", "role": "successor"}).json()["member"]["id"]
+    client.patch(f"/org/members/{uid}", headers=tok, json={"is_active": False})
+    assert client.post("/auth/activate", json={"email": "temp@a.com", "password": PASSWORD}).status_code == 404
 
 
 def test_roles_are_enforced(client, two_orgs) -> None:

@@ -71,7 +71,8 @@ Any team can use RelayMind for its own handover:
    Retail Store, Restaurant Kitchen, School Administration, Banking Branch, Legal & Compliance…).
    Each type has its own **topic checklist** ([departments.json](backend/data/departments.json)): it
    decides what the Interviewer asks experts about and which questions are suggested to successors.
-2. The admin **adds members** (each gets a one-time temporary password and must change it):
+2. The admin **invites members by email**. No password is created for them: each person opens
+   **Set up your account**, enters the invited email and chooses their own password.
    - **Experts** (senior people) are interviewed by RelayMind on a topic they choose, or **share
      freely** in their own words. Each expert sees only their own sessions.
    - **Successors** (new joiners) ask questions, get suggestions for what's already known, and add updates.

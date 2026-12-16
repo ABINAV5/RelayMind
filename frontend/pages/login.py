@@ -14,5 +14,6 @@ with st.container(key="login"):
                 enter(api.login(email, password))
             else:
                 st.error("Enter your work email and password.")
+    link("setup", "First time here? Set up your account")
     link("register", "Register a new organization")
     link("demo", "Explore the demo")

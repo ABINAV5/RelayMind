@@ -159,12 +159,11 @@ class Frontend(unittest.TestCase):
     @patch("api_client.members", return_value=[])
     @patch("api_client.add_member")
     def test_member_creation(self, add, _):
-        add.return_value = dict(member={"name":"Maya"}, temporary_password="sample-only")
+        add.return_value = dict(member={"name":"Maya"}, message="Maya can now open RelayMind and set up her account.")
         a = self.page("pages/admin_members","admin",True)
         a.text_input[0].set_value("Maya")
         a.text_input[1].set_value("maya@example.org")
-        click(a, "Create member")
-        self.assertTrue(a.code)
-        a.run()
-        self.assertFalse(a.code)
+        click(a, "Invite member")
+        self.assertIn("set up her account", a.success[0].value)
+        self.assertFalse(a.code)  # no password is ever shown
         add.assert_called_once()

@@ -12,8 +12,8 @@ Open the root URL printed by Streamlit. Set BACKEND_URL in the process environme
 
 ## Workspaces
 
-- Register a new organization and select its department, or sign in with an existing account. New members must replace temporary passwords before using their workspace.
-- Admins manage members and organization settings. Temporary passwords appear once. Share them privately.
+- Register a new organization and select its department, or sign in with an existing account. Invited members choose their own password on **Set up your account**.
+- Admins manage members and organization settings. Admins invite members by email; no passwords are generated or shared.
 - Experts can start or resume interviews, switch topics, skip questions, review their sessions and share notes.
 - All roles can ask questions, compare answers, submit updates and explore the knowledge map. Successors can see their own open questions.
 - Voice input supports English (India), Hindi, Telugu and Tamil on compatible browsers. Use localhost or HTTPS. The browser may use an online speech service. Review transcripts before submitting.

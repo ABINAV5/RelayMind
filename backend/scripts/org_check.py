@@ -4,7 +4,7 @@ Uses a temporary database file and throw-away memory banks (deleted at the end),
 demo organisation and your real data are never touched:
 
 1. Admin registers "Northwind Tech" (IT Support) -> its own private memory bank.
-2. Admin adds an expert and a successor (temporary passwords).
+2. Admin invites an expert and a successor by email; they set their own passwords.
 3. Expert is interviewed: the first question is about an IT Support topic; the expert answers.
 4. Expert shares a free-form note (several facts) outside the interview.
 5. Successor asks a question -> cited answer from the expert's session.
@@ -72,10 +72,9 @@ def main() -> int:
                 member = {"name": name, "email": email, "role": role,
                           "job_title": "IT lead" if role == "expert" else None}
                 made = c.post("/org/members", headers=h(admin), json=member).json()
-                login = c.post("/auth/login", json={"email": email, "password": made["temporary_password"]}).json()
+                login = c.post("/auth/activate", json={"email": email, "password": PASSWORD}).json()
                 accounts[role] = login["access_token"]
-                print(f"   ✅ {name} ({role}) logged in with a temporary password; must change it: "
-                      f"{login['user']['must_change_password']}")
+                print(f"   ✅ {name} ({role}) invited by email ({made['member']['status']}), set own password")
             expert, successor = accounts["expert"], accounts["successor"]
 
             step("3. Interview: topics come from the IT Support checklist")

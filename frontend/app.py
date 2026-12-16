@@ -11,6 +11,7 @@ role = auth["user"]["role"] if auth else "guest"
 forced = auth and auth["user"]["must_change_password"]
 spec = {
     "login": ("login", "Log in", "login"),
+    "setup": ("setup_account", "Set up account", "how_to_reg"),
     "register": ("register", "Register", "domain_add"),
     "demo": ("demo", "Try the demo", "play_circle"),
     "password": ("change_password", "Change password", "lock"),
@@ -22,7 +23,7 @@ spec = {
     "map": ("3_Knowledge_Map", "Knowledge map", "hub"),
     "account": ("change_password", "Account", "person"),
 }
-keys = {"guest": ["login", "register", "demo"], "admin": ["home","members","ask","map"],
+keys = {"guest": ["login", "setup", "register", "demo"], "admin": ["home","members","ask","map"],
         "expert": ["home","expert","sessions","ask","map"], "successor": ["home","ask","map"]}[role]
 if forced:
     keys = ["password"]
