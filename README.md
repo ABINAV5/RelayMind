@@ -1,88 +1,111 @@
-# 🧠 RelayMind — Knowledge Keeper
+# 🧠 RelayMind: Knowledge Keeper
 
 > **"The expert leaves. The knowledge stays."**
 
-RelayMind is an AI knowledge-handover agent with **persistent memory**, powered by [Hindsight](https://hindsight.vectorize.io/).
-It interviews an experienced employee over several sessions, remembers everything they say, and later answers their successor's questions — **with sources**.
+RelayMind is an AI knowledge-handover agent with **persistent memory**, powered by
+[Hindsight](https://hindsight.ai). It interviews an experienced employee over several sessions,
+remembers everything they say, answers their successor's questions **with the source**, admits
+what it doesn't know, and turns those gaps into the next interview. It gets better every session.
 
-Built for **HackwithHyderabad 4.0 — "AI Agents That Learn Using Hindsight"**.
+Built for **HackwithHyderabad 4.0: "AI Agents That Learn Using Hindsight"**.
 
-> 🚧 **Status:** Project structure is ready. Implementation is in progress phase by phase (see [Roadmap](#-roadmap)).
+| | |
+|---|---|
+| 🎯 **Answer accuracy** | **20 / 20** test questions (incl. 3 "should say I don't know", 2 changed facts), avg **2.8 s** |
+| 🔎 **Retrieval** | **17 / 17** answerable questions recall the right fact *and* the right interview session |
+| 🧪 **Tests** | **93** automated backend tests + 7 frontend tests, no network needed |
+| 📄 **Docs** | [How Hindsight is used](docs/HINDSIGHT.md) · [Live demo script](docs/DEMO_SCRIPT.md) · [Demo data](backend/data/README.md) |
 
 ---
 
-## 📌 Table of Contents
+## 📌 Contents
 
-- [The Problem](#-the-problem)
-- [Our Solution](#-our-solution)
-- [Demo Scenario](#-demo-scenario)
-- [How Hindsight Memory Is Used](#-how-hindsight-memory-is-used)
-- [Architecture](#-architecture)
-- [Tech Stack](#-tech-stack)
-- [Project Structure](#-project-structure)
-- [Getting Started](#-getting-started)
-- [Team Workflow](#-team-workflow)
-- [Roadmap](#-roadmap)
+[Problem](#-the-problem) · [Solution](#-the-solution) · [Demo story](#-demo-story) ·
+[Hindsight](#-how-hindsight-memory-is-used) · [Architecture](#-architecture) ·
+[API](#-api) · [Getting started](#-getting-started) · [Demo day](#-demo-day-checklist) ·
+[Quality](#-quality--evaluation) · [Structure](#-project-structure) · [Team](#-team-workflow) ·
+[Roadmap](#-roadmap)
 
 ---
 
 ## ❗ The Problem
 
-Every company runs on **tribal knowledge**: the vendor who always sends the wrong code, the report that is *really* due on the 7th, the person you actually call when the portal is down.
-This knowledge lives in the heads of experienced employees. When they resign or retire, it walks out the door.
+Every company runs on **tribal knowledge**: the vendor who always prints the wrong tax code, the
+report that is *really* due on the 7th, the person you actually call when the bank portal is down.
+It lives in experienced employees' heads. When they resign or retire, it walks out the door.
 
-Handover documents are rushed, incomplete, and rarely re-read. The successor learns the hard way — through rejected invoices, missed deadlines, and repeated mistakes.
+Handover documents are rushed, incomplete and rarely re-read. The successor learns the hard way:
+rejected invoices, missed deadlines, repeated mistakes.
 
-## 💡 Our Solution
+## 💡 The Solution
 
-RelayMind captures, answers, and grows team knowledge in three stages:
+Three agents share one memory:
 
 | Stage | Agent | What it does |
 |---|---|---|
-| **1. Capture** | 🎤 Interviewer | Runs short interview sessions with the expert. Recalls what is already known, asks smart follow-ups, finds **gaps**, and flags **contradictions**. Stores every answer in Hindsight with metadata (person, topic, entity, session, date). |
-| **2. Answer** | 💬 Answerer | The successor asks in plain language. The agent recalls relevant memories by **meaning**, answers **with source attribution** ("Suresh, session 4"), and says **"I don't know"** honestly when memory has no answer — no hallucinations. |
-| **3. Grow** | ✍️ Updater | The successor adds new facts over time. Conflicts with older facts are flagged; newer facts take priority while history is kept. |
+| **1. Capture** | 🎤 **Interviewer** | Runs short interview sessions with the expert. Before each question it reads memory: what's known, which topics are still empty, and which questions the successor couldn't get answered. It asks follow-ups, **catches contradictions** ("In session 1 you said Friday, now Thursday. Which is correct?") and stores every answer with its source. |
+| **2. Answer** | 💬 **Answerer** | The successor asks in plain language. It recalls facts by meaning and answers **only from them, with the source** (*Suresh · Session 4 · 20 Nov 2026*). If a fact changed, it gives the newest and shows the history. If memory has no answer, it says **"I don't know"** and logs a knowledge gap. Off-topic questions are politely refused. |
+| **3. Grow** | ✍️ **Updater** | Anyone on the team can add what they learn ("Lakshmi's new billing contact is Ravi, ext. 214"). It rejects non-facts, **flags what the new fact replaces**, and keeps the history. |
 
-### ⭐ Memory ON / OFF toggle
+Plus a **🗺 Knowledge Map** of everything memory holds: facts per topic, every vendor, person and
+system, open gaps and recent changes.
 
-The same question can be answered two ways, side by side:
+### ⭐ Memory ON / OFF
 
-- **Memory OFF** → plain LLM answer — generic and unhelpful.
-- **Memory ON** → Hindsight-powered answer — specific, accurate, and sourced.
+The Ask page can answer the same question side by side:
 
-This is the clearest proof of what persistent memory adds.
+| Memory OFF (plain LLM) | Memory ON (Hindsight) |
+|---|---|
+| *"Invoices can be rejected for discrepancies in the amount, missing information or incorrect PO numbers. Contact the vendor's accounts department."* | *"Lakshmi Chemicals consistently uses the wrong HSN code 2915 instead of the correct 2905 for isopropyl alcohol. Correct it to 2905 in SAP B1 and add a note in the remarks before posting."* 📎 **Suresh · Session 4 · 20 Nov 2026** |
 
 ---
 
-## 🎬 Demo Scenario
+## 🎬 Demo Story
 
-- **Company:** A mid-sized pharma company in Hyderabad
-- **Expert:** **Suresh** — Accounts Payable, 12 years, retiring next month
-- **Successor:** **Anjali** — new AP executive
+- **Company:** Deccan Pharma Ltd, a mid-sized pharma company in Hyderabad (fictional)
+- **Expert:** **Suresh**, Senior AP Executive, 12 years, retiring next month
+- **Successor:** **Anjali**, new AP Executive
+- **Memory:** 5 interview sessions (22 answers) on vendor quirks, GST/HSN, TDS, MSME rules,
+  approvals, payment runs and year-end, with two facts that **changed** between sessions
 
-During interview **session 4**, Suresh mentions that vendor **Lakshmi Chemicals** always puts the wrong **HSN code** on its invoices, and he fixes it manually before upload.
-
-**Month 2:** Anjali's Lakshmi Chemicals invoice is rejected. She asks RelayMind:
-
-> *"Why was the Lakshmi Chemicals invoice rejected?"*
-
-RelayMind answers in seconds — explaining the HSN code issue and how to fix it — citing **"Suresh, session 4"**.
+In session 4 Suresh mentions that **Lakshmi Chemicals** always prints the wrong **HSN code**. In
+month 2, Anjali's Lakshmi invoice is rejected; RelayMind answers in seconds, citing Suresh, session 4.
+Then the agent **learns live**: a question it couldn't answer becomes the opening question of
+Suresh's next interview, and minutes later it is answered with *Suresh · Session 6*.
+Full walkthrough: **[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)**.
 
 ---
 
 ## 🧩 How Hindsight Memory Is Used
 
-Hindsight is the **core** of RelayMind, not an add-on.
+Hindsight is the core of RelayMind, not an add-on. **Full write-up: [docs/HINDSIGHT.md](docs/HINDSIGHT.md).**
 
-| Operation | Where | Purpose |
+| Hindsight operation | Used by | Purpose |
 |---|---|---|
-| **Store** | Interviewer, Updater | Every captured fact is saved to a shared team memory bank (e.g. `accounts-team`) with metadata: person, topic, entity, session number, date. |
-| **Recall** | Interviewer, Answerer | Before asking a question, the Interviewer recalls what is already known to avoid repeats and to ask follow-ups. The Answerer recalls memories relevant to the successor's question. |
-| **Reflect** | Interviewer, Answerer | Reasoning over stored memories to detect gaps, contradictions, and to compose sourced answers. |
+| **`retain`** with `metadata` (person, session, date, topic, entity), `tags`, `timestamp`, `document_id` | Loader, Interviewer (async), Updater (sync) | Every fact is stored with its source, so every answer can be cited. Hindsight extracts facts and entities and embeds them; we never handle vectors. |
+| **`recall`** (citable `world`/`experience` facts) | Answerer, Interviewer, Updater | Find facts by meaning, keyword, entity and time; detect contradictions and conflicts; avoid repeat questions. |
+| **`list_memories`** + `topic:*` tags | Interviewer, Knowledge Map | Measure topic coverage → find gaps (imports, expenses, audits) and drive the next question. |
+| **One bank per team** | everything | Organisation isolation: the bank is always looked up on the server from the caller's team. |
 
-Because both agents share **one memory bank**, knowledge captured from the expert is instantly available to the successor — and the system keeps improving as more sessions and updates are added.
+**The learning loop:**
 
-> A detailed write-up will be added once the memory layer is implemented.
+```mermaid
+flowchart LR
+    Q["Successor asks"] --> R{"Hindsight recall:<br/>do facts answer it?"}
+    R -- yes --> A["Answer + source"]
+    R -- no --> G["'I don't know'<br/>gap logged"]
+    G --> I["Next interview opens<br/>with that question"]
+    I --> S["Answer retained<br/>in Hindsight"]
+    U["Successor adds a fact"] --> S
+    S --> R
+```
+
+Decisions we made after measuring Hindsight (details in [HINDSIGHT.md](docs/HINDSIGHT.md)):
+- **"I don't know" needs reasoning, not a score cut-off.** An unrelated question ("Lakshmi's bank
+  account number?") can match related rules as strongly as a real answer (0.77), so the LLM must
+  confirm the recalled facts actually answer the question.
+- Hindsight's background summaries carry no source, so we cite only original facts.
+- Newest dated fact wins; older versions are shown as history, both cited.
 
 ---
 
@@ -90,44 +113,161 @@ Because both agents share **one memory bank**, knowledge captured from the exper
 
 ```mermaid
 flowchart LR
-    subgraph Frontend["Frontend (Streamlit)"]
-        UI1[Interview Mode]
-        UI2[Ask Mode<br/>Memory ON/OFF]
-        UI3[Knowledge Map]
+    subgraph FE["Frontend · Streamlit"]
+        P1["Ask<br/>Memory ON/OFF"]
+        P2["Interview"]
+        P3["Knowledge map"]
     end
 
-    subgraph Backend["Backend (FastAPI)"]
-        API[REST API]
-        INT[Interviewer Agent]
-        ANS[Answerer Agent]
-        UPD[Updater Agent]
-        LLM[OpenAI Client<br/>retry + fallback]
-        MEM[Hindsight Wrapper]
+    subgraph BE["Backend · FastAPI"]
+        API["REST API<br/>team resolved server-side"]
+        ANS["Answerer"]
+        INT["Interviewer"]
+        UPD["Updater"]
+        MAP["Knowledge map"]
+        LLM["OpenAI client<br/>retry · fallback · quota cool-down"]
+        MEM["Hindsight wrapper<br/>store · recall · list"]
     end
 
-    HS[(Hindsight<br/>Memory Bank)]
-    OPENAI[[OpenAI API]]
+    HS[("Hindsight Cloud<br/>bank per team")]
+    OAI[["OpenAI<br/>gpt-4o-mini → gpt-4o"]]
+    DB[("App DB<br/>SQLite / Postgres<br/>users · sessions · gaps · conflicts")]
 
-    UI1 & UI2 & UI3 -->|HTTP| API
-    API --> INT & ANS & UPD
-    INT & ANS & UPD --> LLM
-    INT & ANS & UPD --> MEM
-    LLM --> OPENAI
-    MEM --> HS
+    P1 & P2 & P3 -->|HTTP JSON| API
+    API --> ANS & INT & UPD & MAP
+    ANS & INT & UPD & MAP --> MEM --> HS
+    ANS & INT & UPD & MAP --> LLM --> OAI
+    API --> DB
 ```
 
----
+**Why two stores?** Knowledge goes to **Hindsight**: it needs meaning-based search, entities,
+history and citations. App records go to a **normal database**: users and roles, session numbers,
+unanswered questions, conflict log. They need exact lookups and must never appear in an answer as
+if they were facts.
 
-## 🛠 Tech Stack
+**Why no agent framework?** Each agent step is one structured JSON call with validation,
+a retry on malformed output, and mapping of every cited fact number back to a real memory (invented
+numbers are dropped). Plain Python keeps that logic explicit and unit-testable with fake LLM and
+memory objects.
 
 | Layer | Technology |
 |---|---|
-| Memory | **Hindsight** (Vectorize) |
-| LLM | **OpenAI** — `gpt-4o-mini` (primary), `gpt-4o` (fallback), set in `.env`. Embeddings are handled inside Hindsight. |
-| Agents | Python (LangChain / LangGraph — to be finalized) |
-| Backend | **FastAPI** |
+| Memory | **Hindsight Cloud** (fact and entity extraction, embeddings, 4-way recall) |
+| LLM | **OpenAI** `gpt-4o-mini` (primary), `gpt-4o` (fallback) |
+| Backend | Python 3.11+, **FastAPI**, Pydantic, SQLAlchemy 2 |
+| App database | SQLite (local) / Postgres, e.g. Supabase (deployment) |
 | Frontend | **Streamlit** |
-| Dev tooling | Band AI desktop, Claude Code |
+| Quality | pytest, ruff · built with Claude Code, managed in Band AI desktop |
+
+---
+
+## 🔌 API
+
+Interactive docs at `http://127.0.0.1:8000/docs` when the backend runs.
+
+| Endpoint | Purpose | Typical time |
+|---|---|---|
+| `GET /health` | OpenAI, Hindsight and database status | < 1 s (cached 30 s) |
+| `POST /ask` | `{question, use_memory}` → answer, `sources`, `known`, `confidence`, `gap_logged` | ~3 s |
+| `POST /interview/start` | start or resume the expert's next session → first question, covered/gap topics, open gaps | ~3 s |
+| `POST /interview/answer` | expert's answer → saved facts, contradictions, resolved gaps, next question | 3–5 s |
+| `POST /interview/end` | close session → summary | ~2 s |
+| `POST /facts` | team member adds a fact → stored, replaced facts (conflicts) | 4–8 s |
+| `GET /knowledge/map` | topics, entities, open gaps, recent conflicts | ~2 s (first load ~7 s) |
+
+Errors are always JSON `{"detail": "…"}`: 422 invalid input · 404 unknown session/user ·
+409 session ended or double submit · 503 AI/memory service down · 500 unexpected.
+
+---
+
+## 🚀 Getting Started
+
+**Prerequisites:** Python 3.11+, Git, an [OpenAI API key](https://platform.openai.com/api-keys),
+and a [Hindsight Cloud](https://ui.hindsight.ai) API key. The key must be a Cloud memory key from
+*Connect → Create API Key*, not an Inference key.
+
+### 1. Clone and configure
+
+```powershell
+git clone https://github.com/ABINAV5/RelayMind.git
+cd RelayMind
+Copy-Item .env.example .env        # macOS/Linux: cp .env.example .env
+```
+
+Fill in `.env` (shared by backend and frontend, **never committed**):
+
+| Variable | Description |
+|---|---|
+| `OPENAI_API_KEY` | OpenAI key |
+| `OPENAI_PRIMARY_MODEL` / `OPENAI_FALLBACK_MODEL` | default `gpt-4o-mini` / `gpt-4o` |
+| `HINDSIGHT_API_KEY` | Hindsight **Cloud** API key |
+| `HINDSIGHT_URL` | `https://api.hindsight.ai` |
+| `HINDSIGHT_BANK_ID` | memory bank for the demo team (default `accounts-team`) |
+| `DATABASE_URL` | default `sqlite:///./relaymind.db`; Postgres URL for deployment |
+| `BACKEND_HOST` / `BACKEND_PORT` / `BACKEND_URL` | where the API runs / where the frontend finds it |
+
+### 2. Backend
+
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\activate                       # macOS/Linux: source venv/bin/activate
+pip install -r requirements.txt
+python -m scripts.check_connections           # ✅ OpenAI, ✅ Hindsight
+python -m scripts.seed_memory --reset         # load Suresh's 5 sessions (~75 s)
+uvicorn app.main:app --port 8000              # http://127.0.0.1:8000/docs
+```
+
+### 3. Frontend (second terminal)
+
+```powershell
+cd frontend
+python -m venv .venv
+.\.venv\Scripts\activate
+pip install -r requirements.txt
+streamlit run app.py                          # http://localhost:8501
+```
+
+The sidebar shows **Connected** when the backend is reachable. **Demo mode** runs the UI on
+built-in sample data with no backend, as an offline fallback.
+
+---
+
+## 🎬 Demo Day Checklist
+
+From `backend/`, about 10 minutes before presenting:
+
+```powershell
+python -m scripts.prepare_demo                                   # shows what a reset would erase
+python -m scripts.prepare_demo --yes --warm http://127.0.0.1:8000
+```
+
+`prepare_demo` checks both keys, resets the memory bank and live app data, reloads Suresh's 5
+sessions, smoke-tests the three demo moments (HSN answer cites session 4 · CFO limit shows old and
+new · customs question logged as a gap) and warms the server. It never erases anything without
+`--yes`. Then follow **[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)**.
+
+---
+
+## ✅ Quality & Evaluation
+
+From `backend/`:
+
+| Command | What it checks | Latest result |
+|---|---|---|
+| `python -m pytest -q` | 93 unit and API tests with fake LLM and memory: agents, endpoints, bad input, services down, crashes, double submit, empty memory | ✅ 93 passed |
+| `python -m ruff check .` | lint | ✅ clean |
+| `python -m scripts.evaluate --mode recall` | Hindsight retrieval on 20 test questions | ✅ 17/17 |
+| `python -m scripts.evaluate --mode answer` | full answers vs expected terms and cited session | ✅ 20/20, 2.8 s avg |
+| `python -m scripts.interview_check` | live interview on a throw-away bank: gap first, contradiction, clarification | ✅ |
+| `python -m scripts.updater_check` | live "Grow" on a throw-away bank: conflict flagged, newest wins | ✅ |
+
+Robustness built in:
+- OpenAI calls retry, fall back to `gpt-4o`, and skip a model whose quota is exhausted.
+- Malformed AI output is retried once; invented fact numbers are discarded.
+- Answers are never shown without a cited fact.
+- Inputs are validated after trimming whitespace.
+- Every error is returned as a JSON message.
 
 ---
 
@@ -135,161 +275,40 @@ flowchart LR
 
 ```
 RelayMind/
-├── .env.example            # Template for the shared environment file
-├── .gitignore
-├── CLAUDE.md               # Project context for AI coding assistants
-├── README.md
-│
-├── backend/                # API, agents, memory, data, scripts
-│   ├── requirements.txt
+├── README.md · CLAUDE.md · .env.example
+├── docs/
+│   ├── HINDSIGHT.md            # how Hindsight memory is used (submission write-up)
+│   └── DEMO_SCRIPT.md          # live demo + 3-minute video script
+├── backend/
 │   ├── app/
-│   │   ├── main.py         # FastAPI entry point
-│   │   ├── config.py       # Loads settings from the root .env
-│   │   ├── memory/
-│   │   │   └── client.py   # Hindsight wrapper (store / recall / reflect)
-│   │   ├── agents/
-│   │   │   ├── interviewer.py
-│   │   │   ├── answerer.py
-│   │   │   └── updater.py
-│   │   └── llm/
-│   │       └── openai_client.py  # OpenAI calls with retries + model fallback
-│   ├── data/
-│   │   ├── interviews/     # Synthetic interview transcripts (Suresh)
-│   │   └── test_questions.json
-│   ├── scripts/
-│   │   ├── seed_memory.py  # Load transcripts into Hindsight
-│   │   └── evaluate.py     # Run test questions and report accuracy
-│   └── tests/
-│
-└── frontend/               # Streamlit UI (talks to backend over HTTP)
-    ├── requirements.txt
-    ├── app.py              # Streamlit entry point
-    ├── api_client.py       # Single place for all backend calls
-    ├── pages/              # Interview, Ask, Knowledge Map
-    └── components/         # Reusable UI pieces
+│   │   ├── main.py             # FastAPI app, routers, JSON error handler
+│   │   ├── config.py           # settings from the root .env
+│   │   ├── agents/             # answerer · interviewer · updater · knowledge_map · topics (18-topic checklist)
+│   │   ├── api/                # ask · interview · facts · knowledge · health · deps (team resolution, input types)
+│   │   ├── memory/client.py    # Hindsight wrapper: store_fact · recall · list_facts · reflect
+│   │   ├── llm/openai_client.py# retry · fallback · quota cool-down
+│   │   └── db/                 # SQLAlchemy models: orgs, teams, users, sessions, turns, gaps, conflicts
+│   ├── data/                   # Suresh's 5 interview sessions + 20 test questions
+│   ├── scripts/                # seed_memory · evaluate · prepare_demo · check_connections · *_check
+│   └── tests/                  # 93 tests
+└── frontend/                   # Streamlit: app.py, pages/ (Ask, Interview, Knowledge map), api_client.py
+    └── BACKEND_STATUS.md       # live contract + change log between backend and frontend
 ```
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Python **3.10+**
-- Git
-- An **OpenAI** API key — <https://platform.openai.com/api-keys>
-- A **Hindsight** API key and URL — <https://hindsight.vectorize.io>
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/ABINAV5/RelayMind.git
-cd RelayMind
-```
-
-### 2. Configure environment variables
-
-One shared `.env` file at the project root is used by both backend and frontend.
-
-```bash
-# macOS / Linux
-cp .env.example .env
-
-# Windows (PowerShell)
-Copy-Item .env.example .env
-```
-
-Then open `.env` and fill in your keys:
-
-| Variable | Description |
-|---|---|
-| `OPENAI_API_KEY` | Your OpenAI API key |
-| `OPENAI_PRIMARY_MODEL` | Main model (default `gpt-4o-mini`) |
-| `OPENAI_FALLBACK_MODEL` | Fallback model (default `gpt-4o`) |
-| `HINDSIGHT_API_KEY` | Your Hindsight API key |
-| `HINDSIGHT_URL` | Hindsight API URL |
-| `HINDSIGHT_BANK_ID` | Memory bank name (default `accounts-team`) |
-| `BACKEND_HOST` / `BACKEND_PORT` | Where the FastAPI server runs |
-| `BACKEND_URL` | URL the frontend uses to reach the backend |
-
-> ⚠️ **Never commit `.env`.** It is already listed in `.gitignore`.
-
-### 3. Run the backend
-
-```bash
-cd backend
-python -m venv venv
-# Windows: venv\Scripts\activate    |   macOS/Linux: source venv/bin/activate
-pip install -r requirements.txt
-python -m scripts.check_connections   # verify OpenAI + Hindsight keys
-python -m scripts.init_db             # create tables + demo users
-python -m scripts.seed_memory --reset # load Suresh's interviews (clean demo state)
-uvicorn app.main:app --reload         # API docs: http://127.0.0.1:8000/docs
-```
-
-Run the tests with `python -m pytest` (no real API calls are made).
-
-### 4. Run the frontend
-
-In a second terminal:
-
-```bash
-cd frontend
-python -m venv .venv
-# Windows: .venv\Scripts\activate    |   macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-streamlit run app.py                  # opens http://localhost:8501
-```
-
-The frontend reads `BACKEND_URL` from the root `.env`. The sidebar shows **Connected** when the
-backend is reachable; the **Demo mode** toggle runs the UI on sample data without a backend.
-
----
-
-## 🎬 Demo Day Checklist
-
-Run from `backend/` about 10 minutes before presenting:
-
-```bash
-python -m pytest -q                                   # 93 tests, no network
-python -m scripts.evaluate --mode answer              # 20/20 expected, ~3 s per answer
-python -m scripts.prepare_demo                        # shows what a reset would erase
-python -m scripts.prepare_demo --yes --warm http://127.0.0.1:8000   # reset + reload + smoke test + warm up
-```
-
-`prepare_demo` checks both API keys, resets the memory bank, reloads Suresh's 5 sessions,
-and checks the three demo moments: the Lakshmi Chemicals HSN answer citing session 4, the
-updated CFO limit showing old and new values, and an unknown question being logged as a gap.
-It never erases live data without `--yes`.
-
-**Quality checks:** `python -m ruff check .` (lint) · `python -m scripts.interview_check` and
-`python -m scripts.updater_check` (live agent checks on throw-away banks).
 
 ---
 
 ## 👥 Team Workflow
 
-We are a team of three. Each person owns a separate area so we rarely touch the same files.
-
 | Member | Area | Folders |
 |---|---|---|
-| **Member A** — Memory & Backend | Hindsight wrapper, OpenAI client, config, API | `backend/app/memory/`, `backend/app/llm/`, `backend/app/main.py`, `backend/app/config.py` |
-| **Member B** — Agents | Interviewer, Answerer, Updater | `backend/app/agents/` |
-| **Member C** — Frontend & Demo | Streamlit UI, synthetic data, demo | `frontend/`, `backend/data/` |
+| **Member A**, Memory & Backend | Hindsight wrapper, OpenAI client, API, database | `backend/app/memory`, `llm`, `api`, `db` |
+| **Member B**, Agents | Interviewer, Answerer, Updater, Knowledge map | `backend/app/agents` |
+| **Member C**, Frontend & Demo | Streamlit UI, demo | `frontend/`, `docs/DEMO_SCRIPT.md` |
 
-### Git rules
-
-1. **Never push directly to `main`.** Work on your own branch:
-   ```bash
-   git checkout -b feat/frontend      # or feat/memory, feat/agents
-   ```
-2. Commit small and often, with clear messages.
-3. Open a **Pull Request** into `main`; another teammate reviews it before merging.
-4. Pull the latest `main` before starting new work:
-   ```bash
-   git checkout main && git pull
-   ```
-5. The frontend talks to the backend **only through `frontend/api_client.py`**. Agree on API request/response shapes early so frontend work can use mock data until the backend is ready.
+- The frontend talks to the backend only through `frontend/api_client.py`.
+- The contract and every backend change are recorded in
+  [`frontend/BACKEND_STATUS.md`](frontend/BACKEND_STATUS.md). Read it before changing an API call.
+- Pull before you start, commit small changes often, and keep secrets in `.env` only.
 
 ---
 
@@ -297,25 +316,26 @@ We are a team of three. Each person owns a separate area so we rarely touch the 
 
 | Phase | Description | Status |
 |---|---|---|
-| 0 | Setup — structure, requirements, env, config | ✅ Done |
-| 1 | Memory proof — store a fact in Hindsight and recall it with a differently-worded question; app database; `/health` | ✅ Done |
-| 2 | Synthetic data — 5 interview transcripts, planted contradictions, 20 test questions, loaded into Hindsight (17/17 recall) | ✅ Done |
-| 3 | Answerer agent — sourced answers, "I don't know" fallback, Memory ON/OFF (19/20 on the test set) | ✅ Done |
-| 4 | Interviewer agent — follow-ups, gap detection, contradiction detection, closes successor's knowledge gaps | ✅ Done |
-| 5 | Updater — add new facts, flag conflicts (newer wins, history kept) | ✅ Done |
-| 6 | Frontend — Interview mode, Ask mode, Knowledge map; `GET /knowledge/map`; tested end to end | ✅ Done |
-| 7 | Testing & polish — 20/20 on the test set, edge cases, error handling, lint, demo prep script | ✅ Done |
-| 8 | Docs — final README, architecture, demo script and video | ⬜ Not started |
+| 0 | Setup: structure, config, LLM and Hindsight clients | ✅ |
+| 1 | Memory proof: store and recall in Hindsight; app database; `/health` | ✅ |
+| 2 | Demo data: 5 interview sessions, 2 planted contradictions, 20 test questions (17/17 recall) | ✅ |
+| 3 | Answerer: sourced answers, "I don't know", Memory ON/OFF | ✅ |
+| 4 | Interviewer: follow-ups, gaps, contradictions, closes successor's gaps | ✅ |
+| 5 | Updater: add facts, flag conflicts, newer wins, history kept | ✅ |
+| 6 | Frontend + Knowledge map, tested end to end | ✅ |
+| 7 | Testing & polish: 20/20, edge cases, lint, demo prep | ✅ |
+| 8 | Docs: README, Hindsight write-up, demo script | ✅ |
+| Next | Deployment (Render + Streamlit Cloud + Supabase), login with demo accounts, voice answers in interviews, `reflect`-based vendor summaries | ⬜ |
 
 ---
 
 ## 🌍 Real-World Impact
 
-- **Faster onboarding:** successors get answers in seconds instead of weeks of trial and error.
-- **Lower risk:** critical process knowledge survives resignations and retirements.
-- **Living documentation:** knowledge keeps growing as the successor adds new facts.
-- **Applicable anywhere:** finance, operations, support, IT — any team with tribal knowledge.
+- **Faster onboarding:** answers in seconds instead of weeks of trial and error, each one traceable to the person who knew it.
+- **Lower risk:** process knowledge survives resignations and retirements; nothing is made up.
+- **Living documentation:** gaps found by real questions drive the next interview; successors keep it current.
+- **Path to adoption:** one memory bank per team means a company can roll it out team by team (finance, operations, support, IT) with the same app.
 
 ---
 
-<p align="center"><i>Built with ❤️ for HackwithHyderabad 4.0 using Hindsight by Vectorize</i></p>
+<p align="center"><i>Built for HackwithHyderabad 4.0 with Hindsight · The expert leaves. The knowledge stays.</i></p>

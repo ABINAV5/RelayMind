@@ -5,7 +5,7 @@
 > Frontend developer: check it before starting work. It tells you which
 > endpoints are live and which frontend file to work on next.
 
-**Last updated:** 2026-12-16 · **Backend phase:** Phase 7 done ✅ (hardening, 100% on the 20 test questions, demo prep script). Next: Phase 8 (docs) and deployment.
+**Last updated:** 2026-12-16 · **Backend phase:** Phase 8 done ✅ (docs: README, docs/HINDSIGHT.md, docs/DEMO_SCRIPT.md). Next: deployment.
 
 > ✅ **Every endpoint is live.** Demo mode (`FRONTEND_MOCK=1` / the sidebar toggle) is now only
 > a fallback for offline demos. The API contract in `api_client.py` is fixed; when each
@@ -25,7 +25,8 @@
 | 5 | Updater: `POST /facts` (conflicts) | ✅ Done |
 | 6 | Knowledge map: `GET /knowledge/map` + frontend integration | ✅ Done |
 | 7 | Testing & polish | ✅ Done |
-| 8 | Docs, deployment | ⬜ Next |
+| 8 | Docs (README, Hindsight write-up, demo script) | ✅ Done |
+| Next | Deployment | ⬜ |
 
 ### UX facts from Phase 1 tests (design the UI for these)
 
@@ -103,6 +104,7 @@ API docs: http://127.0.0.1:8000/docs. `BACKEND_URL` in the root `.env` must matc
 
 | Date | Change | Frontend impact |
 |---|---|---|
+| 2026-12-16 | Docs added: `docs/DEMO_SCRIPT.md` (live demo flow uses the Ask, Interview and Knowledge map pages, the "Suresh · Expert" role and Demo mode as backup) and `docs/HINDSIGHT.md`. `frontend/README.md`: the Knowledge map line now says it is live. | Read `docs/DEMO_SCRIPT.md` and rehearse it once; tell us if a step doesn't match the UI. |
 | 2026-12-16 | **Phase 7 hardening.** (1) `/ask` returns a new field **`gap_logged`** (bool). Off-topic questions ("capital of France?", "ignore your rules…") now get `known: false`, `gap_logged: false` and the answer "That's outside what RelayMind covers…"; real unanswered work questions get `gap_logged: true`. (2) Text inputs are stripped first: whitespace-only text returns **422**. (3) Any unexpected server error returns **500** with JSON `{"detail": "Something went wrong on the server. Please try again."}` (never plain text). (4) Submitting the same interview answer twice at once returns **409** `{"detail": "This answer was already submitted."}`. | Only show "logged as a knowledge gap" when `gap_logged` is true; otherwise just show `answer`. Treat a 500 like a 503: show `detail`. On 409 from `send_answer`, refresh the session (`start_interview` resumes it). |
 | 2026-12-16 | **`GET /knowledge/map` is live.** `{"total_facts", "sessions", "topics": [{"topic", "slug", "fact_count", "entities"}] (all 18 checklist topics, most facts first, 0 = gap), "entities": [{"name", "type": vendor\|person\|system\|regulation\|process\|other, "fact_count"}] (top 40), "gaps": [{"question", "asked_by", "date"}] (open only), "gap_topics": [str], "conflicts": [{"old", "old_source", "new", "new_source", "resolution", "date"}] (latest 10)}`. First load ~7 s (entity types are classified once, then cached), then ~2 s. **The backend team made 3 small edits in `frontend/`:** `api_client.get_knowledge_map()` calls the endpoint when not in demo mode (+ `/knowledge/map` in `FIELDS`); `pages/3_Knowledge_Map.py` shows the "Demo" caption only in demo mode, shows "Live · …" otherwise, and catches `BackendError`; `app.py` nav title "Knowledge map · Preview" → "Knowledge map". Your 7 tests still pass. | Pull before editing these files. Nice-to-have: show `conflicts` ("Recently changed facts") and `gap_topics` on the map page. |
 | 2026-12-16 | **Full app tested live** (backend :8000 + Streamlit :8501): home shows Connected; Ask side-by-side works (generic vs. HSN 2905 answer, source "Suresh · Session 4"); interview start → session 6 opening question on imports/customs → end works; map shows 90 facts / 18 topics. | None. |

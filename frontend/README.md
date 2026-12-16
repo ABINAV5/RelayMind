@@ -12,6 +12,6 @@ The sidebar shows the connection to BACKEND_URL in the environment or root .env 
 
 For an offline walkthrough, turn on **Demo mode** in the sidebar or set `$env:FRONTEND_MOCK='1'` before launch. Open Ask RelayMind, enable comparison and select the Lakshmi Chemicals question. Expand the session 4 source. Try the maternity leave question to create a demo gap, then open Knowledge map.
 
-Demo answers use 20 fixed examples plus keyword matches against local notes. The generic comparison is scripted. The Knowledge map remains a sample preview in both modes until GET /knowledge/map is available. In demo mode only, interviews and updates use scripted prompts and conflict hints. The map counts one fact per sample answer or added note. Refreshing the browser clears local changes. Live Ask never reads demo notes.
+Demo answers use 20 fixed examples plus keyword matches against local notes. The generic comparison is scripted. In live mode the Knowledge map uses GET /knowledge/map; in demo mode it is a sample preview. In demo mode only, interviews and updates use scripted prompts and conflict hints. The map counts one fact per sample answer or added note. Refreshing the browser clears local changes. Live Ask never reads demo notes.
 
 Run `.\.venv\Scripts\python -m unittest` for UI and API contract tests. Check BACKEND_STATUS.md before connecting additional endpoints.
