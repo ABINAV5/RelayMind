@@ -235,13 +235,14 @@ In a second terminal:
 
 ```bash
 cd frontend
-python -m venv venv
-# Windows: venv\Scripts\activate    |   macOS/Linux: source venv/bin/activate
+python -m venv .venv
+# Windows: .venv\Scripts\activate    |   macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-streamlit run app.py
+streamlit run app.py                  # opens http://localhost:8501
 ```
 
-> These commands will work once Phase 0 (setup) is complete.
+The frontend reads `BACKEND_URL` from the root `.env`. The sidebar shows **Connected** when the
+backend is reachable; the **Demo mode** toggle runs the UI on sample data without a backend.
 
 ---
 
@@ -281,7 +282,7 @@ We are a team of three. Each person owns a separate area so we rarely touch the 
 | 3 | Answerer agent — sourced answers, "I don't know" fallback, Memory ON/OFF (19/20 on the test set) | ✅ Done |
 | 4 | Interviewer agent — follow-ups, gap detection, contradiction detection, closes successor's knowledge gaps | ✅ Done |
 | 5 | Updater — add new facts, flag conflicts (newer wins, history kept) | ✅ Done |
-| 6 | Frontend — Interview mode, Ask mode, Knowledge map | ⬜ Not started |
+| 6 | Frontend — Interview mode, Ask mode, Knowledge map; `GET /knowledge/map`; tested end to end | ✅ Done |
 | 7 | Testing & polish — evaluation, edge cases, error handling | ⬜ Not started |
 | 8 | Docs — final README, architecture, demo script and video | ⬜ Not started |
 

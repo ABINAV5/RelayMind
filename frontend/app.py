@@ -53,7 +53,7 @@ def home():
 overview = st.Page(home, title="Overview", icon=":material/space_dashboard:", default=True)
 ask = st.Page("pages/2_Ask.py", title="Ask RelayMind", icon=":material/forum:", url_path="ask")
 interview = st.Page("pages/1_Interview.py", title="Interview", icon=":material/mic:", url_path="interview")
-knowledge = st.Page("pages/3_Knowledge_Map.py", title="Knowledge map · Preview", icon=":material/hub:", url_path="map")
+knowledge = st.Page("pages/3_Knowledge_Map.py", title="Knowledge map", icon=":material/hub:", url_path="map")
 pages = [overview, ask, interview, knowledge]
 current = st.navigation(pages, position="hidden")
 with st.sidebar:

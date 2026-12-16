@@ -42,6 +42,7 @@ FIELDS = {
     "/interview/start": "session_id session_number question covered_topics gap_topics open_gaps resumed",
     "/interview/answer": "next_question stored_facts contradictions gap_topics resolved_gaps",
     "/interview/end": "session_number facts_stored summary",
+    "/knowledge/map": "total_facts sessions topics entities gaps",
 }
 
 
@@ -215,6 +216,8 @@ def kind(name):
 
 
 def get_knowledge_map():
+    if not is_demo():
+        return request("/knowledge/map")
     p = preview()
     pairs = [(s["title"], t["entity"]) for s in SESSIONS for t in s["turns"]]
     pairs.extend(("New notes", n["person"]) for n in p["notes"])

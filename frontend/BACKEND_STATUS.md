@@ -5,11 +5,10 @@
 > Frontend developer: check it before starting work. It tells you which
 > endpoints are live and which frontend file to work on next.
 
-**Last updated:** 2026-12-16 · **Backend phase:** Phase 5 done ✅ (`POST /facts` is live). Next: Phase 6 (`GET /knowledge/map` + connecting the frontend).
+**Last updated:** 2026-12-16 · **Backend phase:** Phase 6 done ✅ (all endpoints live, frontend tested end to end against the real backend). Next: Phase 7 (testing & polish).
 
-> ✅ **You can build the whole frontend now.** Use mock mode for every function
-> except `get_knowledge_map()`. Everything else is live: `health()`, `ask()`,
-> `add_fact()` and the three interview functions. The API contract in `api_client.py` is fixed; when each
+> ✅ **Every endpoint is live.** Demo mode (`FRONTEND_MOCK=1` / the sidebar toggle) is now only
+> a fallback for offline demos. The API contract in `api_client.py` is fixed; when each
 > endpoint goes live you only swap the mock for the real call.
 
 ---
@@ -24,8 +23,8 @@
 | 3 | Answerer: `POST /ask` (sources, "I don't know", memory ON/OFF). 95% on the 20 test questions | ✅ Done |
 | 4 | Interviewer: `/interview/*` (follow-ups, gaps, contradictions) | ✅ Done |
 | 5 | Updater: `POST /facts` (conflicts) | ✅ Done |
-| 6 | Knowledge map: `GET /knowledge/map` + frontend integration | ⬜ Next |
-| 7–8 | Testing, polish, deployment, docs | ⬜ |
+| 6 | Knowledge map: `GET /knowledge/map` + frontend integration | ✅ Done |
+| 7–8 | Testing, polish, deployment, docs | ⬜ Next |
 
 ### UX facts from Phase 1 tests (design the UI for these)
 
@@ -62,7 +61,7 @@ Key demo facts: Lakshmi Chemicals wrong HSN 2915 → 2905 (Suresh, session 4, 20
 | 3 | `components/memory_toggle.py`, `components/source_card.py`, `components/chat.py` | Small reusable pieces. | The pages depend on them. |
 | 4 | `pages/2_Ask.py` | Ask screen with the Memory ON/OFF comparison. **`/ask` is live: connect it to the real backend.** | **Most important demo screen.** |
 | 5 | `pages/1_Interview.py` | Interview chat. **`/interview/*` is live: connect it to the real backend.** | Second demo screen. |
-| 6 | `pages/3_Knowledge_Map.py` | Overview page. | Lowest priority. |
+| 6 | `pages/3_Knowledge_Map.py` | Overview page. **Live** (wired by the backend team, see the change log). | Done. |
 
 When an endpoint below turns ✅, switch that function in `api_client.py`
 from mock to the real HTTP call and test the page against the real backend.
@@ -81,7 +80,7 @@ Legend: ⬜ not started · 🟡 in progress · ✅ live (use the real backend) �
 | `POST /interview/start` | `start_interview()` | `pages/1_Interview.py` | ✅ ⚠️ | Live. Extra fields added, see the change log. |
 | `POST /interview/answer` | `send_answer()` | `pages/1_Interview.py` | ✅ ⚠️ | Live. Extra fields added, see the change log. |
 | `POST /interview/end` | `end_interview()` | `pages/1_Interview.py` | ✅ ⚠️ | Live. Extra fields added, see the change log. |
-| `GET /knowledge/map` | `get_knowledge_map()` | `pages/3_Knowledge_Map.py`, `app.py` | ⬜ | Phase 6 |
+| `GET /knowledge/map` | `get_knowledge_map()` | `pages/3_Knowledge_Map.py`, `app.py` | ✅ ⚠️ | Live. Extra fields: `topics[].slug`, `gap_topics`, `conflicts`. |
 
 The request/response shapes are defined in the docstring of `api_client.py`.
 If the backend has to change a shape, the row above is marked ⚠️ and the change is listed in the log below.
@@ -103,6 +102,8 @@ API docs: http://127.0.0.1:8000/docs. `BACKEND_URL` in the root `.env` must matc
 
 | Date | Change | Frontend impact |
 |---|---|---|
+| 2026-12-16 | **`GET /knowledge/map` is live.** `{"total_facts", "sessions", "topics": [{"topic", "slug", "fact_count", "entities"}] (all 18 checklist topics, most facts first, 0 = gap), "entities": [{"name", "type": vendor\|person\|system\|regulation\|process\|other, "fact_count"}] (top 40), "gaps": [{"question", "asked_by", "date"}] (open only), "gap_topics": [str], "conflicts": [{"old", "old_source", "new", "new_source", "resolution", "date"}] (latest 10)}`. First load ~7 s (entity types are classified once, then cached), then ~2 s. **The backend team made 3 small edits in `frontend/`:** `api_client.get_knowledge_map()` calls the endpoint when not in demo mode (+ `/knowledge/map` in `FIELDS`); `pages/3_Knowledge_Map.py` shows the "Demo" caption only in demo mode, shows "Live · …" otherwise, and catches `BackendError`; `app.py` nav title "Knowledge map · Preview" → "Knowledge map". Your 7 tests still pass. | Pull before editing these files. Nice-to-have: show `conflicts` ("Recently changed facts") and `gap_topics` on the map page. |
+| 2026-12-16 | **Full app tested live** (backend :8000 + Streamlit :8501): home shows Connected; Ask side-by-side works (generic vs. HSN 2905 answer, source "Suresh · Session 4"); interview start → session 6 opening question on imports/customs → end works; map shows 90 facts / 18 topics. | None. |
 | 2026-12-16 | **`POST /facts` is live.** Body `{"text": str (5–2000 chars), "added_by": "Anjali"}`. Response `{"stored": bool, "message": str, "fact": str \| null, "topic": str \| null, "entity": str \| null, "conflicts": [{"old": str, "old_source": str, "resolution": str}]}`. Questions/greetings are refused with `stored: false` and a helpful `message`. Errors: **404** unknown `added_by`, **422** text too short, **503** AI/memory down. | Connect "✍️ Add new knowledge" on the Ask page. Show `message` (`st.success` if stored, `st.info` if not). For each conflict: `st.warning("Replaces: {old} ({old_source}) → {resolution}")`. Afterwards, asking about it returns the new fact with "Note: this was updated. Earlier, Suresh said…", and sources include "Anjali · added later" (`session: null`). |
 | 2026-12-16 | **`/interview/start`, `/interview/answer`, `/interview/end` are live.** Contract as in `api_client.py`, plus extra fields: start returns `open_gaps` (Anjali's unanswered questions the interview will cover) and `resumed` (true if an unfinished session was continued, same `session_id`, pending question re-sent); answer returns `resolved_gaps` (open questions this answer just answered). Errors: **404** unknown session or expert, **409** session already ended, **503** AI/memory down (`detail` message). | Connect the Interview page. Show `open_gaps` as "Anjali is waiting on: …" in the session panel and tick them off from `resolved_gaps` (🎉 toast). Show each contradiction as a warning box: *Earlier: `old` (`old_source`) · Now: `new`*. If `resumed`, show "Continuing session N". |
 | 2026-12-16 | `/ask` now shows changed facts: when a fact was updated, the answer ends with "Note: this was updated. Earlier, Suresh said: "…" (Session 1, date)." and both sessions appear in `sources` (newest first). Average answer time ~3 s. | No code change. Your source cards already show both. |

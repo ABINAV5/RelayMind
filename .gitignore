@@ -30,3 +30,6 @@ Thumbs.db
 # Local database
 *.db
 *.sqlite3
+
+# Local dev-server launcher (machine-specific paths)
+.claude/launch.json

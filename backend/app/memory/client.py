@@ -118,6 +118,14 @@ class Memory:
         return " · ".join(parts)
 
 
+def _split_entities(value: object) -> list[str]:
+    """Hindsight returns entities as a list (recall) or a comma-separated string (list)."""
+    if not value:
+        return []
+    items = value.split(",") if isinstance(value, str) else value
+    return [str(e).strip() for e in items if str(e).strip()]
+
+
 class MemoryStore:
     """High-level Hindsight operations used by the agents."""
 
@@ -261,7 +269,7 @@ class MemoryStore:
                         facts.append(Memory(
                             id=item.id, text=item.text, type=item.fact_type,
                             metadata=dict(item.metadata or {}), tags=list(item.tags or []),
-                            entities=[str(e) for e in (item.entities or [])],
+                            entities=_split_entities(item.entities),
                         ))
                 offset += page_size
                 if offset >= (page.total or 0):
@@ -314,7 +322,7 @@ class MemoryStore:
             type=result.type,
             metadata=dict(result.metadata or {}),
             tags=list(result.tags or []),
-            entities=list(result.entities or []),
+            entities=_split_entities(result.entities),
             score=final,
             semantic=semantic,
         )

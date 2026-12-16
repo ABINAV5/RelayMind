@@ -6,10 +6,15 @@ heading, controls = st.columns([4, 1], vertical_alignment="center")
 heading.title("Knowledge map")
 if controls.button("Refresh", icon=":material/refresh:"):
     st.rerun()
-if not st.session_state.demo:
-    st.info("The live map is pending. This preview excludes live interviews, updates and gaps.")
-st.caption("Demo · Based on five sample interviews and notes from this tab. Gaps include demo questions only.")
-data = api.get_knowledge_map()
+if st.session_state.demo:
+    st.caption("Demo · Based on five sample interviews and notes from this tab. Gaps include demo questions only.")
+else:
+    st.caption("Live · Everything RelayMind has captured in this team's memory.")
+try:
+    data = api.get_knowledge_map()
+except api.BackendError as error:
+    st.error(str(error))
+    st.stop()
 if not data["total_facts"]:
     st.info("No knowledge captured yet. Start an interview.")
     st.stop()
