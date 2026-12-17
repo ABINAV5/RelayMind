@@ -229,6 +229,20 @@ Full contract: [frontend/BACKEND_STATUS.md](frontend/BACKEND_STATUS.md).
 and a [Hindsight Cloud](https://ui.hindsight.ai) API key. The key must be a Cloud memory key from
 *Connect → Create API Key*, not an Inference key.
 
+### ⚡ One-click start (Windows)
+
+Double-click **`start_relaymind.bat`** in the project folder. The first run takes a few minutes. It:
+
+1. finds Python 3.10 or newer,
+2. creates `backend\venv` and `frontend\.venv` and installs the packages. A venv copied from another PC is rebuilt automatically.
+3. creates `.env` from `.env.example` and opens it in Notepad: paste your `OPENAI_API_KEY` and `HINDSIGHT_API_KEY`, save, and close Notepad.
+
+Every run then starts the backend and the frontend in two windows and opens http://localhost:8501.
+To stop RelayMind, close those two windows. Running the file again while RelayMind is running just opens the browser.
+
+> **Sharing the project as a zip?** Leave out `.env` (it holds your API keys), `backend\venv`,
+> `frontend\.venv` and `backend\relaymind.db`. The start file recreates all of them.
+
 ### 1. Clone and configure
 
 ```powershell
