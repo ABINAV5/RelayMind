@@ -62,20 +62,23 @@ _JS = """export default function(component) {
   if (s.pending && data.done === s.pending) {  // the server transcript has replaced the live draft
     s.pending = null;
     s.button.disabled = false;
-    if (data.final) write(data.final);         // show the accurate text (the browser keeps typed text otherwise)
+    if (data.final) write(data.final, true);   // show the accurate text and hand it to the app
     s.status.textContent = data.error || 'Done. Check the text before sending.';
   }
 
   function box() {
     return document.querySelector(`textarea[aria-label="${root.__data.target}"]`);
   }
-  function write(text) {                       // put text in Streamlit's box the way typing would
+  function write(text, commit) {               // put text in Streamlit's box the way typing would
     const el = box();
     if (!el) return;
     const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
     setter.call(el, text);
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.scrollTop = el.scrollHeight;
+    // Typed text reaches the app when the box loses focus. Without this the box would keep
+    // "unsent" text: the app couldn't clear it after asking, and Ask would see an empty box.
+    if (commit) { el.focus(); el.blur(); }
   }
   async function start() {
     try {
