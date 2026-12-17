@@ -33,3 +33,6 @@ Thumbs.db
 
 # Local dev-server launcher (machine-specific paths)
 .claude/launch.json
+
+# Rendered demo video (upload to YouTube; too large for the repo)
+submission/video/*.mp4

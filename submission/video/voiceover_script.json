@@ -1,0 +1,38 @@
+[
+ [
+  "intro",
+  "Every company runs on knowledge that lives in one person's head. When that person leaves, the knowledge walks out with them. This is RelayMind: an AI agent that interviews the expert, remembers everything with Hindsight memory, and answers the successor's questions, with sources."
+ ],
+ [
+  "how",
+  "Under the hood, three agents work together: an Interviewer, an Answerer and an Updater. They share one Hindsight memory bank, and every organisation gets its own private bank, so one company can never see another's knowledge."
+ ],
+ [
+  "setup",
+  "A company registers in a minute, chooses its department from twenty-five types, and invites its team as admin, expert or successor. Meet Nimbus Software. Ravi, the IT lead, is leaving next month. Neha is taking over."
+ ],
+ [
+  "interview",
+  "Ravi doesn't write a handover document. RelayMind interviews him, one short session at a time, by voice or by text. Before each question it checks what it already knows, so it asks about what's missing. Every answer is retained in Hindsight as separate facts, tagged with Ravi's name, the session and the date."
+ ],
+ [
+  "compare",
+  "Now Neha asks: my VPN keeps dropping, what should I do? Without memory, a normal AI gives generic advice. With Hindsight memory, she gets Ravi's actual fix: turn off IPv6 and set the MTU to fourteen hundred. And she can see exactly where it came from: Ravi, session one."
+ ],
+ [
+  "loop",
+  "But when memory can't answer, RelayMind doesn't guess. It says, I don't know, and logs the question. Ravi's next interview opens with exactly that question. He answers once, the gap is marked resolved, and a minute later Neha gets a cited answer. The agent learns where people actually got stuck."
+ ],
+ [
+  "change",
+  "Knowledge changes too. When Ravi says the nightly backup moved from eleven PM to one AM, the interview flags the contradiction. Neha gets the newest answer, with the old one kept as history."
+ ],
+ [
+  "results",
+  "The knowledge map shows what's been captured, and what's still missing. On our test set, RelayMind answered all twenty questions with the right source, averaging under three seconds, backed by a hundred and thirty-four automated tests."
+ ],
+ [
+  "close",
+  "RelayMind. The expert leaves. The knowledge stays."
+ ]
+]
