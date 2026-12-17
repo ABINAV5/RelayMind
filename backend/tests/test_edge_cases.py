@@ -165,10 +165,10 @@ def test_empty_memory_map_and_interview(client, monkeypatch) -> None:
     monkeypatch.setattr(knowledge_api, "load_facts", lambda team: [])
     monkeypatch.setattr(knowledge_api, "entity_llm", lambda: None)
     body = client.get("/knowledge/map").json()
-    assert body["total_facts"] == 0 and len(body["gap_topics"]) == 18 and body["entities"] == []
+    assert body["total_facts"] == 0 and len(body["gap_topics"]) == 10 and body["entities"] == []
 
     opening = json.dumps({"question": "Welcome! What do you do day to day?", "topic": "payments"})
     monkeypatch.setattr(interview_api, "build_interviewer",
                         lambda team: (Interviewer(ScriptedLLM(opening), EmptyMemory()), EmptyMemory()))
     start = client.post("/interview/start", json={}).json()
-    assert start["covered_topics"] == [] and len(start["gap_topics"]) == 18
+    assert start["covered_topics"] == [] and len(start["gap_topics"]) == 10

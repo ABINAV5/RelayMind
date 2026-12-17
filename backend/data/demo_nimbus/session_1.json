@@ -1,0 +1,45 @@
+{
+  "session": 1,
+  "date": "2026-12-01",
+  "expert": "Ravi",
+  "title": "IT basics: VPN, new joiners, common issues, outages and backups",
+  "duration_minutes": 20,
+  "turns": [
+    {
+      "question": "What network problem do people call you about most, and how do you fix it?",
+      "answer": "We use FortiClient VPN. If it keeps disconnecting, turn off IPv6 in the Wi-Fi adapter settings and set MTU to 1400. That fixes it almost every time.",
+      "topic": "network",
+      "entity": "FortiClient VPN"
+    },
+    {
+      "question": "How do new joiners get their laptop, email and access?",
+      "answer": "New joiners get their laptop and email on day one only if HR sends the joining form by Thursday. Access to the finance software needs written approval from Anita, the finance manager.",
+      "topic": "accounts-access",
+      "entity": "New joiner onboarding"
+    },
+    {
+      "question": "Which small problems come up again and again?",
+      "answer": "If Outlook is stuck on \"Updating inbox\", close it and run outlook.exe /resetnavpane. If the 2nd floor printer jams, it is always the recycled paper. Use only JK Copier paper.",
+      "topic": "common-issues",
+      "entity": "Outlook"
+    },
+    {
+      "question": "What do you do when the internet goes down?",
+      "answer": "Our main internet is an Airtel line, with a Jio backup that switches on automatically. If both are down, raise a ticket on the Airtel business portal and call our Airtel manager, Deepak, on extension 410.",
+      "topic": "incidents",
+      "entity": "Airtel"
+    },
+    {
+      "question": "How are backups done, and how do you know they work?",
+      "answer": "The file server is backed up every night at 11 PM to the office storage box, and once a month to the cloud. We test a restore every three months.",
+      "topic": "backups",
+      "entity": "File server backup"
+    },
+    {
+      "question": "Is there anything your successor must never do?",
+      "answer": "Never give anyone admin rights on their laptop without Priya's written approval. Last year a contractor installed pirated software and we failed a client audit because of it.",
+      "topic": "security",
+      "entity": "Admin rights"
+    }
+  ]
+}

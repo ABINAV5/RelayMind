@@ -161,7 +161,7 @@ def test_start_creates_next_session_number(api) -> None:
     body = c.post("/interview/start", json={"expert": "Suresh"}).json()
     assert body["session_number"] == 1 and body["resumed"] is False
     assert body["question"].startswith("Welcome back")
-    assert "Imports & customs duty" in body["gap_topics"]
+    assert "Network" in body["gap_topics"]  # demo org = IT support
 
 
 def test_start_resumes_unfinished_session(api) -> None:

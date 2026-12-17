@@ -97,7 +97,7 @@ def client(monkeypatch: pytest.MonkeyPatch):
 def test_knowledge_map_endpoint(client) -> None:
     with SessionLocal() as db:
         team = db.scalar(select(Team))
-        anjali = db.scalar(select(User).where(User.name == "Anjali"))
+        anjali = db.scalar(select(User).where(User.name == "Neha"))
         db.add_all([
             KnowledgeGap(team_id=team.id, question="How do I pay customs duty?", asked_by_id=anjali.id),
             KnowledgeGap(team_id=team.id, question="Old resolved one", resolved=True),
@@ -108,7 +108,7 @@ def test_knowledge_map_endpoint(client) -> None:
     body = client.get("/knowledge/map").json()
     assert body["total_facts"] == 3 and body["sessions"] == 0
     assert [g["question"] for g in body["gaps"]] == ["How do I pay customs duty?"]
-    assert body["gaps"][0]["asked_by"] == "Anjali"
+    assert body["gaps"][0]["asked_by"] == "Neha"
     assert body["conflicts"][0]["new"] == "Ravi, ext 214"
     assert {"topic", "slug", "fact_count", "entities"} <= body["topics"][0].keys()
     assert {"name", "type", "fact_count"} <= body["entities"][0].keys()

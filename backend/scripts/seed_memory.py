@@ -1,4 +1,9 @@
-"""Load Suresh's interview transcripts into Hindsight (Phase 2).
+"""Load expert interview transcripts into Hindsight.
+
+Datasets:
+- ``nimbus`` (default): the one-click demo, Nimbus Software IT support (Ravi, 6 answers).
+- ``pharma``: the 5-session Accounts Payable dataset (Suresh) used by scripts/evaluate.py.
+  Load it into its own bank:  --dataset pharma --bank eval-pharma --reset
 
 Each question/answer turn is stored as one memory with source metadata
 (person, session, date, topic, entity), so every answer can be cited
@@ -27,6 +32,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
+from app.api.auth import create_org_bank
 from app.db.database import SessionLocal, init_db, seed_demo_data
 from app.db.models import (
     Conflict,
@@ -40,12 +46,15 @@ from app.db.models import (
 from app.memory.client import FactSource, MemoryError_, MemoryStore
 
 logging.disable(logging.WARNING)
-INTERVIEWS_DIR = Path(__file__).resolve().parents[1] / "data" / "interviews"
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+DATASETS = {"nimbus": DATA_DIR / "demo_nimbus", "pharma": DATA_DIR / "interviews"}
+INTERVIEWS_DIR = DATASETS["pharma"]
 
 
-def load_sessions() -> list[dict]:
-    """Read data/interviews/session_*.json, ordered by session number."""
-    sessions = [json.loads(p.read_text(encoding="utf-8")) for p in INTERVIEWS_DIR.glob("session_*.json")]
+def load_sessions(dataset: str = "pharma") -> list[dict]:
+    """Read <dataset>/session_*.json, ordered by session number."""
+    folder = DATASETS[dataset]
+    sessions = [json.loads(p.read_text(encoding="utf-8")) for p in folder.glob("session_*.json")]
     return sorted(sessions, key=lambda s: s["session"])
 
 
@@ -86,11 +95,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dry-run", action="store_true", help="print what would be stored")
     parser.add_argument("--reset", action="store_true", help="delete and recreate the bank first")
+    parser.add_argument("--dataset", choices=sorted(DATASETS), default="nimbus")
+    parser.add_argument("--bank", help="load into this bank instead of the demo bank (no app data is touched)")
     args = parser.parse_args()
 
-    sessions = load_sessions()
+    sessions = load_sessions(args.dataset)
     total = sum(len(s["turns"]) for s in sessions)
-    print(f"Found {len(sessions)} sessions, {total} interview turns in {INTERVIEWS_DIR}")
+    print(f"Found {len(sessions)} sessions, {total} interview turns in {DATASETS[args.dataset]}")
 
     if args.dry_run:
         for s in sessions:
@@ -100,19 +111,24 @@ def main() -> int:
         return 0
 
     init_db()
-    with SessionLocal() as db, MemoryStore() as store:
+    separate_bank = bool(args.bank)
+    with SessionLocal() as db, MemoryStore(bank_id=args.bank) as store:
         team = seed_demo_data(db)
         expert = db.scalar(select(User).where(User.team_id == team.id, User.role == Role.EXPERT))
-        print(f"Bank: '{store.bank_id}'  Expert: {expert.name}")
+        print(f"Bank: '{store.bank_id}'  Expert: {sessions[0]['expert']}")
 
         try:
             if args.reset:
-                print("Clearing live interviews, knowledge gaps and conflicts (--reset) ...")
-                reset_app_data(db, team.id)
+                if not separate_bank:
+                    print("Clearing live interviews, knowledge gaps and conflicts (--reset) ...")
+                    reset_app_data(db, team.id)
                 print("Deleting existing bank (--reset) ...")
                 with contextlib.suppress(MemoryError_):  # bank may not exist yet
                     store.delete_bank()
-            store.ensure_bank()
+            if separate_bank:
+                store.ensure_bank()
+            else:  # the demo bank gets the demo organisation's own mission
+                create_org_bank(store.bank_id, team.organization.name, team.department, team.organization.description)
 
             done, t_start = 0, time.perf_counter()
             for s in sessions:
@@ -135,14 +151,15 @@ def main() -> int:
                     )
                     done += 1
                     print(f"  ✅ {done:>2}/{total}  [{turn['topic']}] {turn['entity']}")
-                record_session(db, s, team.id, expert.id)
-                db.commit()
+                if not separate_bank:
+                    record_session(db, s, team.id, expert.id)
+                    db.commit()
         except MemoryError_ as exc:
             print(f"\n❌ {exc}")
             return 1
 
     print(f"\n🎉 Stored {done} interview turns in {time.perf_counter() - t_start:.0f}s. "
-          f"Sessions 1–{sessions[-1]['session']} recorded in the app database.")
+          + ("" if separate_bank else f"Sessions 1–{sessions[-1]['session']} recorded in the app database."))
     return 0
 
 

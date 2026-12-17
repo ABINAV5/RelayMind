@@ -74,31 +74,45 @@ def ping_db() -> None:
         conn.execute(text("SELECT 1"))
 
 
-def seed_demo_data(db: Session) -> Team:
-    """Create the demo organisation, team and users if they don't exist yet.
+# The public one-click demo organisation (kept apart from real organisations).
+DEMO_ORG_NAME = "Nimbus Software, Hyderabad"
+DEMO_DEPARTMENT = "it-support"
+DEMO_TEAM_NAME = "IT Support & Helpdesk"
+DEMO_DESCRIPTION = ("Demo: a 150-person software company in Hyderabad. Ravi, the IT lead for 10 years, "
+                    "is leaving next month; Neha is the new IT support engineer taking over.")
+DEMO_USERS = {  # one per role; existing demo users are renamed in place
+    Role.EXPERT: ("ravi@demo.relaymind.app", "Ravi", "IT lead, 10 years, leaving next month"),
+    Role.SUCCESSOR: ("neha@demo.relaymind.app", "Neha", "New IT support engineer"),
+    Role.ADMIN: ("priya@demo.relaymind.app", "Priya", "Head of IT"),
+}
 
-    Demo story: a mid-sized pharma company in Hyderabad. Suresh (Accounts
-    Payable, 12 years) is retiring; Anjali is his successor.
+
+def seed_demo_data(db: Session) -> Team:
+    """Create (or update) the demo organisation, team and users.
+
+    Demo story: Nimbus Software. Ravi (IT lead, 10 years) is leaving; Neha is his
+    successor; Priya is the admin. Older demo data (another story) is renamed in place.
     """
     bank_id = get_settings().hindsight_bank_id
     team = db.scalar(select(Team).where(Team.hindsight_bank_id == bank_id))
     if team is None:
-        org = Organization(name="Deccan Pharma Ltd, Hyderabad", is_demo=True)
-        team = Team(organization=org, name="Accounts Payable", hindsight_bank_id=bank_id,
-                    department="accounts-payable")
+        org = Organization(name=DEMO_ORG_NAME, is_demo=True)
+        team = Team(organization=org, name=DEMO_TEAM_NAME, hindsight_bank_id=bank_id,
+                    department=DEMO_DEPARTMENT)
         db.add_all([org, team])
         db.flush()
-    team.organization.is_demo = True  # the demo org is always flagged (also for older databases)
-    team.organization.description = team.organization.description or (
-        "Demo: Suresh (Accounts Payable, 12 years) is retiring; Anjali is his successor.")
+    org = team.organization
+    org.is_demo = True  # the demo org is always flagged
+    org.name, org.description = DEMO_ORG_NAME, DEMO_DESCRIPTION
+    team.name, team.department = DEMO_TEAM_NAME, DEMO_DEPARTMENT
 
-    demo_users = [
-        ("suresh@demo.relaymind.app", "Suresh", Role.EXPERT, "Senior AP Executive (12 yrs, retiring)"),
-        ("anjali@demo.relaymind.app", "Anjali", Role.SUCCESSOR, "AP Executive"),
-        ("admin@demo.relaymind.app", "Admin", Role.ADMIN, "Finance Manager"),
-    ]
-    for email, name, role, title in demo_users:
-        if db.scalar(select(User).where(User.email == email)) is None:
+    for role, (email, name, title) in DEMO_USERS.items():
+        user = db.scalar(select(User).where(User.team_id == team.id, User.role == role))
+        if user is None:
+            user = db.scalar(select(User).where(User.email == email))
+        if user is None:
             db.add(User(team_id=team.id, email=email, name=name, role=role, job_title=title))
+        else:
+            user.email, user.name, user.job_title, user.password_hash = email, name, title, None
     db.commit()
     return team

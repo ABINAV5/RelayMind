@@ -3,11 +3,11 @@
 1. Checks the OpenAI and Hindsight keys.
 2. Shows what live data would be erased (interviews, knowledge gaps, conflicts,
    facts added by the successor) and stops unless --yes is given.
-3. Resets the team memory bank and reloads Suresh's 5 interview sessions.
+3. Resets the demo memory bank and reloads Ravi's first interview (Nimbus Software, IT support).
 4. Smoke-tests the demo moments end to end:
-   - the Lakshmi Chemicals HSN answer cites Suresh, session 4,
-   - a changed fact (CFO limit) shows the newest value and the older one,
-   - an unknown work question gets "I don't know" and would be logged as a gap.
+   - the VPN fix (MTU 1400) cites Ravi, session 1,
+   - the Airtel contact (Deepak) is answered from memory,
+   - an unknown work question (Teams phone numbers) gets "I don't know" and would be logged.
 5. Optionally warms a running backend (--warm http://127.0.0.1:8000) so the
    first Knowledge Map load during the demo is fast.
 
@@ -20,6 +20,7 @@ Run from the backend folder (takes ~2 minutes):
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import subprocess
@@ -31,7 +32,7 @@ from sqlalchemy import func, select
 
 from app.agents.answerer import Answerer
 from app.config import ConfigError, get_settings
-from app.db.database import SessionLocal, init_db, seed_demo_data
+from app.db.database import DEMO_ORG_NAME, DEMO_TEAM_NAME, SessionLocal, init_db, seed_demo_data
 from app.db.models import Conflict, InterviewSession, InterviewTurn, KnowledgeGap
 from app.llm.openai_client import OpenAIClient
 from app.memory.client import MemoryStore
@@ -47,7 +48,7 @@ def live_data_summary() -> list[str]:
     with SessionLocal() as db:
         team = seed_demo_data(db)
         live_sessions = db.scalars(select(InterviewSession).where(
-            InterviewSession.team_id == team.id, InterviewSession.session_number > 5)).all()
+            InterviewSession.team_id == team.id, InterviewSession.session_number > 1)).all()
         answered = db.scalar(select(func.count(InterviewTurn.id)).where(
             InterviewTurn.session_id.in_([s.id for s in live_sessions]), InterviewTurn.answer.is_not(None))) or 0
         gaps = db.scalar(select(func.count(KnowledgeGap.id)).where(KnowledgeGap.team_id == team.id)) or 0
@@ -76,13 +77,13 @@ def smoke_test() -> bool:
     """Ask the three demo questions against the freshly seeded memory."""
     ok = True
     with MemoryStore() as store:
-        answerer = Answerer(OpenAIClient(), store, "Accounts Payable", "Deccan Pharma Ltd, Hyderabad")
+        answerer = Answerer(OpenAIClient(), store, DEMO_TEAM_NAME, DEMO_ORG_NAME)
         checks = [
-            ("My Lakshmi Chemicals invoice got rejected. Why?",
-             lambda r: r.known and "2905" in r.answer and any(s.session == 4 for s in r.sources)),
-            ("Above what invoice value do I need the CFO's approval?",
-             lambda r: r.known and "10 lakh" in r.answer and "Earlier" in r.answer),
-            ("How do I process import duty payments at customs?",
+            ("My VPN keeps disconnecting every few minutes. How do I fix it?",
+             lambda r: r.known and "1400" in r.answer and any(s.person == "Ravi" for s in r.sources)),
+            ("Both internet lines are down. Who do I call?",
+             lambda r: r.known and "Deepak" in r.answer),
+            ("A new employee needs a Microsoft Teams phone number. How do I set that up?",
              lambda r: not r.known and r.log_gap),
         ]
         for question, passes in checks:
@@ -94,10 +95,20 @@ def smoke_test() -> bool:
 
 
 def warm(url: str) -> None:
+    """Call the slow first-load endpoints once (logged in as the demo admin)."""
+    base = url.rstrip("/")
+    headers = {}
+    try:
+        req = urllib.request.Request(base + "/auth/demo-login", data=json.dumps({"role": "admin"}).encode(),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            headers = {"Authorization": "Bearer " + json.loads(resp.read())["access_token"]}
+    except Exception as exc:
+        print(f"   ⚠️  demo login failed: {exc}")
     for path in ("/health", "/knowledge/map"):
         t0 = time.perf_counter()
         try:
-            with urllib.request.urlopen(url.rstrip("/") + path, timeout=60) as resp:
+            with urllib.request.urlopen(urllib.request.Request(base + path, headers=headers), timeout=60) as resp:
                 print(f"   ✅ {path} {resp.status} ({time.perf_counter() - t0:.1f}s)")
         except Exception as exc:
             print(f"   ⚠️  {path}: {exc} (is the backend running?)")
@@ -128,7 +139,7 @@ def main() -> int:
         print("\nNothing changed. Re-run with --yes to erase this and reset the demo.")
         return 2
 
-    print("\n3) Resetting memory and reloading Suresh's interviews (~75 s)")
+    print("\n3) Resetting memory and reloading Ravi's first interview (~20 s)")
     seed = subprocess.run([sys.executable, "-m", "scripts.seed_memory", "--reset"],
                           env=os.environ.copy(), capture_output=True, text=True, encoding="utf-8")
     print("   " + (seed.stdout.strip().splitlines() or ["(no output)"])[-1])
@@ -146,7 +157,7 @@ def main() -> int:
         print("\n5) Warming the backend")
         warm(args.warm)
 
-    print("\n🎉 Demo ready. Next live interview with Suresh will be session 6.")
+    print("\n🎉 Demo ready. Next live interview with Ravi will be session 2.")
     return 0
 
 

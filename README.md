@@ -106,7 +106,9 @@ In session 4 Suresh mentions that **Lakshmi Chemicals** always prints the wrong 
 month 2, Anjali's Lakshmi invoice is rejected; RelayMind answers in seconds, citing Suresh, session 4.
 Then the agent **learns live**: a question it couldn't answer becomes the opening question of
 Suresh's next interview, and minutes later it is answered with *Suresh · Session 6*.
-Full walkthrough: **[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)**.
+The **one-click live demo** uses a second story, **Nimbus Software** (IT support): Ravi, the IT lead,
+is leaving and Neha takes over. Full walkthrough: **[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)**.
+The Deccan Pharma dataset above is the evaluation benchmark (`seed_memory --dataset pharma --bank eval-pharma`).
 
 ---
 

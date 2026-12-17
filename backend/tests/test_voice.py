@@ -46,8 +46,8 @@ def test_transcribes_with_vocabulary_hint(client) -> None:
     assert r.status_code == 200 and r.json() == {"text": "Lakshmi Chemicals uses HSN 2905.", "language": "hi"}
     hint = FakeTranscriber.calls[0]["hint"]
     assert "Lakshmi Chemicals" in hint and "Madhavi" in hint  # memory names
-    assert "Suresh" in hint and "Anjali" in hint  # team members
-    assert "Accounts Payable" in hint
+    assert "Ravi" in hint and "Neha" in hint  # team members
+    assert "IT Support" in hint
 
 
 @pytest.mark.parametrize("lang, iso", [("auto", None), ("", None), ("en", "en"), ("pa-Guru-IN", "pa")])

@@ -13,6 +13,11 @@ Mode ``answer`` (Phase 3): runs the full Answerer (recall + OpenAI) end to end.
 Run from the backend folder:
     venv\\Scripts\\python -m scripts.evaluate --mode recall
     venv\\Scripts\\python -m scripts.evaluate --mode answer
+
+The questions are about the Accounts Payable dataset (data/interviews). Load it into its own
+bank first, so the demo organisation isn't touched:
+    venv\\Scripts\\python -m scripts.seed_memory --dataset pharma --bank eval-pharma --reset
+    venv\\Scripts\\python -m scripts.evaluate --mode answer --bank eval-pharma
 """
 
 from __future__ import annotations
@@ -31,7 +36,7 @@ logging.disable(logging.WARNING)
 QUESTIONS_FILE = Path(__file__).resolve().parents[1] / "data" / "test_questions.json"
 
 
-def evaluate_recall(top_k: int) -> int:
+def evaluate_recall(top_k: int, bank: str | None = None) -> int:
     data = json.loads(QUESTIONS_FILE.read_text(encoding="utf-8"))
     questions = data["questions"]
     answerable_best: list[float] = []
@@ -40,7 +45,7 @@ def evaluate_recall(top_k: int) -> int:
 
     print(f"{'ID':<4} {'Category':<13} {'Terms':<6} {'Source':<7} {'Best sem':<8} Question")
     print("-" * 100)
-    with MemoryStore() as store:
+    with MemoryStore(bank_id=bank) as store:
         for q in questions:
             memories: list[Memory] = store.recall(q["question"])[:top_k]
             best = max((m.semantic or 0.0 for m in memories), default=0.0)
@@ -80,14 +85,14 @@ def evaluate_recall(top_k: int) -> int:
     return 0 if passed == len(questions) else 1
 
 
-def evaluate_answers(delay: float) -> int:
+def evaluate_answers(delay: float, bank: str | None = None) -> int:
     """Run every test question through the Answerer and score the result."""
     questions = json.loads(QUESTIONS_FILE.read_text(encoding="utf-8"))["questions"]
     passed, times = 0, []
     print(f"{'ID':<4} {'Category':<13} {'Known':<6} {'Terms':<6} {'Cited':<6} {'Secs':<5} Answer")
     print("-" * 110)
-    with MemoryStore() as store:
-        answerer = Answerer(OpenAIClient(), store, "Accounts Payable", "Deccan Pharma Ltd, Hyderabad")
+    with MemoryStore(bank_id=bank) as store:
+        answerer = Answerer(OpenAIClient(), store, "Accounts Payable", "Deccan Pharma Ltd, Hyderabad")  # dataset's org
         for q in questions:
             t0 = time.perf_counter()
             try:
@@ -127,10 +132,11 @@ def main() -> int:
     parser.add_argument("--mode", choices=["recall", "answer"], default="recall")
     parser.add_argument("--top-k", type=int, default=5)
     parser.add_argument("--delay", type=float, default=1.0, help="seconds between questions (rate limits)")
+    parser.add_argument("--bank", default="eval-pharma", help="bank holding the pharma dataset")
     args = parser.parse_args()
     if args.mode == "answer":
-        return evaluate_answers(args.delay)
-    return evaluate_recall(args.top_k)
+        return evaluate_answers(args.delay, args.bank)
+    return evaluate_recall(args.top_k, args.bank)
 
 
 if __name__ == "__main__":

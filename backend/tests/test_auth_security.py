@@ -227,7 +227,7 @@ def test_activate_only_for_invited_emails(client) -> None:
     register(client, "Acme", "a@acme.com")
     assert client.post("/auth/activate", json={"email": "stranger@acme.com", "password": PASSWORD}).status_code == 404
     assert client.post("/auth/activate", json={"email": "a@acme.com", "password": PASSWORD}).status_code == 409
-    demo = client.post("/auth/activate", json={"email": "suresh@demo.relaymind.app", "password": PASSWORD})
+    demo = client.post("/auth/activate", json={"email": "ravi@demo.relaymind.app", "password": PASSWORD})
     assert demo.status_code == 404  # demo accounts can never get a password
 
 
@@ -343,7 +343,7 @@ def test_demo_login_reaches_only_the_demo_org(client) -> None:
 
 
 def test_demo_accounts_have_no_password(client) -> None:
-    r = client.post("/auth/login", json={"email": "suresh@demo.relaymind.app", "password": ""})
+    r = client.post("/auth/login", json={"email": "ravi@demo.relaymind.app", "password": ""})
     assert r.status_code == 401
 
 

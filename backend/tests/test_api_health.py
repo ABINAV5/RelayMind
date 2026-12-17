@@ -51,4 +51,4 @@ def test_seed_is_idempotent() -> None:
         seed_demo_data(db)
         assert db.scalar(select(func.count(User.id))) == 3
         roles = {u.name: u.role for u in db.scalars(select(User))}
-    assert roles == {"Suresh": Role.EXPERT, "Anjali": Role.SUCCESSOR, "Admin": Role.ADMIN}
+    assert roles == {"Ravi": Role.EXPERT, "Neha": Role.SUCCESSOR, "Priya": Role.ADMIN}

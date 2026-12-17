@@ -120,14 +120,14 @@ def test_post_facts_logs_conflict(api) -> None:
     assert body["stored"] is True and body["conflicts"][0]["old_source"] == "Suresh · Session 2 · 2026-11-06"
     with SessionLocal() as db:
         row = db.scalar(select(Conflict))
-        assert row.new_fact.startswith("Ravi") and row.new_source.startswith("Anjali · ")
+        assert row.new_fact.startswith("Ravi") and row.new_source.startswith("Neha · ")
 
 
 def test_post_facts_credits_the_caller_not_the_body(api) -> None:
     c, state = api
     state["llm"] = FakeLLM(decision())
     assert c.post("/facts", json={"text": "Ravi is the contact.", "added_by": "Mallory"}).status_code == 200
-    assert state["store"].stored[-1]["source"].person == "Anjali"  # the (demo) caller, not "Mallory"
+    assert state["store"].stored[-1]["source"].person == "Neha"  # the (demo) caller, not "Mallory"
     assert c.post("/facts", json={"text": "hi"}).status_code == 422
 
 
