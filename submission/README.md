@@ -40,12 +40,26 @@ platform doesn't show it.
 - [ ] Upload to **YouTube, public**, with a title from `video_script.md` and a thumbnail (Nano Banana prompt included).
 
 ### Forms
-- [ ] Profile Review Form (skip if already done): https://forms.gle/oPr1ga2WYzjrmZzf9
-- [ ] **Final Project Submission** (ONE per team, everyone agrees first): https://forms.gle/7P6UU6i7Yje7wE8j9
-  - GitHub: https://github.com/ABINAV5/RelayMind
-  - Video: your YouTube link
-  - Hindsight explanation: https://github.com/ABINAV5/RelayMind/blob/main/docs/HINDSIGHT.md
-  - Article + post links for every member
+- [ ] **Profile Review Form: EVERY member, mandatory** (teams aren't reviewed without it):
+      https://forms.gle/oPr1ga2WYzjrmZzf9
+- [ ] **Final Project Submission** (ONE per team, everyone agrees first). The latest message links
+      https://forms.gle/7eSw5Dz2oT2MhymX7 (an earlier message had https://forms.gle/7P6UU6i7Yje7wE8j9;
+      confirm with the organisers which one is current). Have these ready before opening it:
+
+| Form field | What to enter |
+|---|---|
+| Email ID · Phone Number | team leader's |
+| Team Name | exactly as registered |
+| Team Members | full names of all members |
+| GitHub Repository | https://github.com/ABINAV5/RelayMind |
+| Social Media Post on LinkedIn | LinkedIn post URL(s) |
+| Article link | published article URL(s) (Medium / Dev.to / …) |
+| Video Link | the **public YouTube** URL |
+| Reddit Post Link | the link post in r/llmdevs, r/sideproject, r/aiagents or r/aimemory |
+| Feedback | a sentence or two |
+
+If a field allows only one link, put the team leader's and list the others in Feedback (or ask the
+organisers). The Hindsight explanation is in the repo: `docs/HINDSIGHT.md`.
 
 ### Live demo to judges
 - Follow `docs/DEMO_SCRIPT.md`. Backup: offline switch on the Try the demo page.

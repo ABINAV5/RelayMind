@@ -42,7 +42,7 @@ I keep **knowledge** in Hindsight and **app records** in a normal database (SQLi
 
 ## Testing that nothing leaks
 
-I wrote the isolation tests first, then made them pass. Two organisations, each with an admin, an expert and a successor. Among the checks:
+I treated the isolation tests as part of the feature, not an afterthought. Two organisations, each with an admin, an expert and a successor. Among the checks:
 
 - Org A's admin sees only org A's members; editing org B's member returns 404.
 - Org A's successor asks a question; only org A's bank is opened (I record bank ids in a fake memory store).
@@ -58,14 +58,14 @@ Experts talk faster than they type, so both experts and successors can speak. Th
 
 I moved transcription to the server (`gpt-4o-mini-transcribe`, falling back to `whisper-1`) and used memory to help. Before transcribing, the backend builds a short vocabulary hint from the organisation's own Hindsight memory: the most frequent entity names (vendors, people, systems) plus member names and the department's topics. The speech model sees "Lakshmi Chemicals, Madhavi, HDFC corporate banking portal, TPA…" before it hears the clip.
 
-One more safety net: if a known multi-word name still comes out slightly wrong, it's corrected. "Ready Logistics" becomes "Reddy Logistics". Only names of two or more words are matched, so ordinary words are never "corrected". In my tests, English, Hindi and Telugu clips came back word for word, codes like "HSN 2905" and "extension 305" included. Answers also come back in the language the user asks in.
+Before: "Ready Logistics sends invoices after the 25th". After: "Reddy Logistics sends invoices after the 25th". One more safety net made that reliable: if a known multi-word name still comes out slightly wrong, it's corrected. "Ready Logistics" becomes "Reddy Logistics". Only names of two or more words are matched, so ordinary words are never "corrected". In my tests, English, Hindi and Telugu clips came back word for word, codes like "HSN 2905" and "extension 305" included. Answers also come back in the language the user asks in.
 
 ## Lessons
 
 1. **Never accept a tenant id from the client.** Derive it from the authenticated user on every request.
 2. **Return 404 for other tenants' objects.** Don't confirm they exist.
 3. **Keep knowledge and records in different stores.** Memory systems are for meaning; databases are for facts about users.
-4. **Write the isolation tests before the feature.** It's the one bug you can't apologise for.
+4. **Isolation tests are part of the feature.** It's the one bug you can't apologise for.
 5. **Your memory is a vocabulary.** The names an organisation already taught the agent are exactly the words speech-to-text gets wrong.
 
 *Screenshots to add: the Register page with the department picker; the Members page showing "Invited · not set up yet"; the Set up account page; the voice recorder with the language selector; the same question answered in one org and "I don't know" in another.*

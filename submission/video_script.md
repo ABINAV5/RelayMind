@@ -33,6 +33,11 @@ is cleared. Our clearing agent is Mehta Clearing in Shamshabad; Rakesh there sen
 Show the saved facts (✓) and the "resolved" note. Optionally use the 🎤 recorder instead of pasting.
 > "Under the hood that's a Hindsight retain: facts, entities and the session, stored with the source."
 
+**Show retain/recall live (15 s, optional but recommended):** cut to a terminal in `backend/` running
+`.\venv\Scripts\python -m scripts.memory_proof`. It stores a fact in Hindsight (`retain`) and finds
+it again with a differently worded question (`recall`), printing the source "Suresh · Session 4".
+> "Here's retain and recall on their own: store a fact, ask in different words, get it back with its source."
+
 **d. Ask again (2:15–2:30).** Back to Anjali, ask the customs question again.
 > "Same question, two minutes later: a real answer, cited to Suresh, session 6. That's recall."
 

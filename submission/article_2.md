@@ -1,4 +1,4 @@
-# I built an interviewer that learns what it hasn't asked yet
+# I built a Hindsight interviewer that learns what to ask
 
 When a senior employee retires, companies ask them to "write a handover document". What they get is a rushed list of passwords and a few process notes. The knowledge that actually matters, like *which vendor always gets the tax code wrong* or *why the report goes out on the 7th and not the 5th*, never makes it onto paper, because nobody thinks to ask.
 
@@ -34,7 +34,7 @@ def topic_coverage(facts, topics=None) -> dict[str, int]:
     return {t.slug: counts.get(t.slug, 0) for t in _topics(topics)}
 ```
 
-For the demo accounts payable team, 15 of 18 topics were covered after five sessions; "Imports & customs", "Employee expenses" and "Audits" were at zero. Those zeros are what the interviewer goes after next, and the coverage is always true to what memory actually contains, because it's computed *from* memory.
+For our accounts payable team, 15 of 18 topics were covered after five sessions; "Imports & customs", "Employee expenses" and "Audits" were at zero. Those zeros are what the interviewer goes after next, and the coverage is always true to what memory actually contains, because it's computed *from* memory.
 
 ## One LLM call per turn
 
@@ -77,6 +77,14 @@ self.memory.store_fact(
 ```
 
 Hindsight finishes extraction while the expert reads and types. The `document_id` makes every turn idempotent: re-loading a session updates memories instead of duplicating them.
+
+## Before and after memory
+
+| Without memory (a generic interviewer) | With Hindsight memory |
+|---|---|
+| "Tell me about your payment process." (asked again in session 6) | "Welcome back to session 6. Anjali couldn't get an answer on customs duty: how do you pay it?" |
+| Accepts "payment runs are on Thursday" as a new fact | "In session 1 you said Friday, now Thursday. Which is correct?" |
+| No idea what's still missing | Knows 3 of 18 topics have zero facts and goes there next |
 
 ## The loop that makes it learn
 

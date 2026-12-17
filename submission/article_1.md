@@ -1,4 +1,4 @@
-# I taught my agent to say "I don't know" with Hindsight
+# I taught my Hindsight agent to say "I don't know"
 
 The most dangerous answer an internal knowledge agent can give is a confident, plausible, wrong one. I learned that the hard way while building RelayMind, an agent that interviews retiring employees and then answers their successors' questions. Getting it to answer was easy. Getting it to *refuse* at the right moments was the actual engineering.
 
